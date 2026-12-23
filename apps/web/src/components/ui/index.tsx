@@ -1,5 +1,5 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
-import { AlertCircle, CheckCircle2 } from 'lucide-react';
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from 'react';
+import { AlertCircle, CheckCircle2, Search, X } from 'lucide-react';
 
 export function Card({
   children,
@@ -14,6 +14,60 @@ export function Card({
     >
       {children}
     </div>
+  );
+}
+
+export function StatCard({
+  label,
+  value,
+  hint,
+  icon,
+}: {
+  label: string;
+  value: ReactNode;
+  hint?: string;
+  icon?: ReactNode;
+}) {
+  return (
+    <Card className="p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">{label}</p>
+          <div className="mt-2 font-heading text-2xl font-bold text-ink tabular-nums">{value}</div>
+          {hint && <p className="mt-1 text-xs text-ink-muted">{hint}</p>}
+        </div>
+        {icon && (
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-light text-primary">
+            {icon}
+          </div>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+export function ChartCard({
+  title,
+  subtitle,
+  action,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Card>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-heading text-base font-semibold text-ink">{title}</h3>
+          {subtitle && <p className="text-xs text-ink-muted">{subtitle}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+    </Card>
   );
 }
 
@@ -46,9 +100,8 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
   const styles: Record<ButtonVariant, string> = {
-    primary: 'bg-primary text-white hover:bg-primary-hover shadow-card',
-    secondary:
-      'border border-border bg-surface text-ink hover:bg-surface-muted',
+    primary: 'bg-primary text-white dark:text-navy-deep hover:bg-primary-hover shadow-sm',
+    secondary: 'border border-border bg-surface text-ink hover:bg-surface-muted',
     ghost: 'text-ink-muted hover:bg-surface-muted hover:text-ink',
     danger: 'bg-danger text-white hover:bg-danger/90',
   };
@@ -73,7 +126,7 @@ export function Badge({
 }) {
   const tones = {
     neutral: 'bg-surface-muted text-ink-muted',
-    primary: 'bg-primary-light/60 text-primary dark:text-emerald-200',
+    primary: 'bg-primary-light text-primary',
     success: 'bg-success/10 text-success',
     warning: 'bg-warning/15 text-warning',
     danger: 'bg-danger/10 text-danger',
@@ -84,6 +137,96 @@ export function Badge({
     >
       {children}
     </span>
+  );
+}
+
+export function SearchInput({
+  className = '',
+  ...props
+}: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div className={`relative ${className}`}>
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+      <input
+        {...props}
+        className="w-full rounded-xl border border-border bg-surface py-2 pl-9 pr-3 text-sm text-ink outline-none focus:border-primary"
+      />
+    </div>
+  );
+}
+
+export function FilterBar({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-surface p-3.5 shadow-card">
+      {children}
+    </div>
+  );
+}
+
+export function AppModal({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+}) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-deep/50 p-4 backdrop-blur-xs">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-elevated"
+      >
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="font-heading text-lg font-bold text-ink">{title}</h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function ConfirmDialog({
+  open,
+  title,
+  description,
+  confirmLabel = 'Confirm',
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <AppModal open={open} onClose={onCancel} title={title}>
+      <p className="text-sm text-ink-muted">{description}</p>
+      <div className="mt-5 flex justify-end gap-2.5">
+        <Button variant="secondary" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button variant="danger" onClick={onConfirm}>
+          {confirmLabel}
+        </Button>
+      </div>
+    </AppModal>
   );
 }
 
@@ -126,8 +269,8 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface/60 px-6 py-12 text-center">
-      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-muted text-primary">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-surface/70 px-6 py-12 text-center">
+      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-light text-primary">
         {icon}
       </div>
       <h3 className="mt-4 font-heading text-base font-semibold text-ink">{title}</h3>
@@ -137,7 +280,7 @@ export function EmptyState({
   );
 }
 
-export function SkeletonCard({ lines = 3 }: { lines?: number }) {
+export function LoadingSkeleton({ lines = 3 }: { lines?: number }) {
   return (
     <div className="animate-pulse rounded-2xl border border-border bg-surface p-6">
       <div className="h-4 w-1/3 rounded bg-surface-muted" />

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -23,7 +23,7 @@ import type { DatePreset, TrendGranularity } from '@hisabsetu/validation';
 import { useAuth } from '@/context/AuthContext';
 import { dashboardApi } from '@/services/dashboardApi';
 
-const CHART_COLORS = ['#123D32', '#246B50', '#16834A', '#52B788', '#D99A32', '#D84C4C', '#718078'];
+const CHART_COLORS = ['#14243D', '#243B5A', '#16834A', '#9DB9DC', '#D99A32', '#D84C4C', '#718078'];
 
 function CurrencyTotals({
   items,
@@ -302,7 +302,7 @@ export function HomePage() {
                   <Line
                     type="monotone"
                     dataKey="amount"
-                    stroke="#065F46"
+                    stroke="#14243D"
                     strokeWidth={2.5}
                     dot={{ r: 3 }}
                   />
@@ -417,7 +417,7 @@ export function HomePage() {
                   <XAxis dataKey="name" tick={{ fontSize: 11 }} />
                   <YAxis tick={{ fontSize: 11 }} />
                   <Tooltip />
-                  <Bar dataKey="amount" fill="#065F46" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="amount" fill="#14243D" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

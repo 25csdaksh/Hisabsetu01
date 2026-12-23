@@ -252,8 +252,8 @@ export function SettingsPage() {
       </div>
 
       {notice && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+        <div className="flex items-center gap-2 rounded-xl border border-accent-blue/50 bg-primary-light px-4 py-3 text-sm text-ink">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
           <span>{notice}</span>
         </div>
       )}
@@ -357,7 +357,7 @@ export function SettingsPage() {
               type="button"
               disabled={requestEmailMutation.isPending || !newEmail || !emailPassword}
               onClick={() => requestEmailMutation.mutate()}
-              className="mt-3 rounded-xl border border-border px-4 py-2 text-xs font-semibold text-ink hover:bg-emerald-50 disabled:opacity-50"
+              className="mt-3 rounded-xl border border-border px-4 py-2 text-xs font-semibold text-ink hover:bg-primary-light/70 disabled:opacity-50"
             >
               Send Verification OTP
             </button>
@@ -385,7 +385,7 @@ export function SettingsPage() {
                 className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium capitalize transition-colors ${
                   active
                     ? 'border-primary bg-primary text-white'
-                    : 'border-border bg-background text-ink hover:bg-emerald-50'
+                    : 'border-border bg-background text-ink hover:bg-primary-light/70'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -658,7 +658,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => logoutAllMutation.mutate()}
-            className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-ink hover:bg-emerald-50"
+            className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-ink hover:bg-primary-light/70"
           >
             Logout From All Devices
           </button>

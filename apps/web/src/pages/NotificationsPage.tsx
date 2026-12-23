@@ -301,7 +301,7 @@ export function NotificationsPage() {
                                 .completeReminder(r.id)
                                 .then(() => queryClient.invalidateQueries({ queryKey: ['reminders'] }))
                             }
-                            className="rounded-lg border border-emerald-200 px-2.5 py-1 text-xs font-semibold text-primary"
+                            className="rounded-lg border border-accent-blue/50 px-2.5 py-1 text-xs font-semibold text-primary"
                           >
                             Complete
                           </button>

@@ -126,7 +126,7 @@ export function WalletsPage() {
             type="button"
             disabled={wallets.filter((w) => !w.isArchived).length < 2}
             onClick={() => setShowTransferModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary-light px-4 py-2 text-sm font-semibold text-primary hover:bg-emerald-100 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl border border-primary/30 bg-primary-light px-4 py-2 text-sm font-semibold text-primary hover:bg-primary-light/80 disabled:opacity-50"
           >
             <ArrowLeftRight className="h-4 w-4" />
             Transfer Funds
@@ -252,7 +252,7 @@ export function WalletsPage() {
                   <button
                     type="button"
                     onClick={() => actionMutation.mutate({ type: 'restore', id: w.id })}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-primary-light px-2.5 py-1 text-xs font-semibold text-primary"
+                    className="inline-flex items-center gap-1 rounded-lg border border-accent-blue/50 bg-primary-light px-2.5 py-1 text-xs font-semibold text-primary"
                   >
                     <RotateCcw className="h-3 w-3" />
                     Restore

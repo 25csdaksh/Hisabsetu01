@@ -147,7 +147,7 @@ export function ReceiptScannerPage() {
         </div>
       )}
       {successMsg && (
-        <div className="rounded-xl border border-emerald-200 bg-primary-light px-4 py-3 text-sm text-primary">
+        <div className="rounded-xl border border-accent-blue/50 bg-primary-light px-4 py-3 text-sm text-primary">
           {successMsg}
         </div>
       )}

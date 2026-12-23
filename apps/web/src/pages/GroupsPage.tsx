@@ -127,7 +127,7 @@ export function GroupsPage() {
                   </p>
                   <p
                     className={`font-heading text-base font-bold ${
-                      net > 0 ? 'text-emerald-700' : net < 0 ? 'text-red-600' : 'text-ink-muted'
+                      net > 0 ? 'text-success' : net < 0 ? 'text-red-600' : 'text-ink-muted'
                     }`}
                   >
                     {net > 0

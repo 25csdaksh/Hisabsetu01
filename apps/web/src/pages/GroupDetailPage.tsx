@@ -275,7 +275,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
                   <span
                     className={`font-heading font-bold ${
                       b.netBalanceMinor > 0
-                        ? 'text-emerald-700'
+                        ? 'text-success'
                         : b.netBalanceMinor < 0
                           ? 'text-red-600'
                           : 'text-ink-muted'
@@ -295,7 +295,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
           <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
             <h2 className="font-heading text-lg font-bold text-ink">Suggested Settlements</h2>
             {(summary?.suggestions ?? []).length === 0 ? (
-              <p className="mt-4 text-sm text-emerald-700">Everyone is settled up!</p>
+              <p className="mt-4 text-sm text-success">Everyone is settled up!</p>
             ) : (
               <div className="mt-4 space-y-3">
                 {summary?.suggestions.map((s, idx) => (

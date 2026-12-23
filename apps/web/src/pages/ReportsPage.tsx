@@ -227,7 +227,7 @@ export function ReportsPage() {
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Bar dataKey="amount" fill="#065F46" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="amount" fill="#14243D" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           )}

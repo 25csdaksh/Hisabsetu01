@@ -38,7 +38,7 @@ export function ForgotPasswordPage() {
     >
       {submitted ? (
         <div className="space-y-4">
-          <div className="rounded-xl border border-emerald-200 bg-primary-light p-4 text-sm text-primary">
+          <div className="rounded-xl border border-accent-blue/50 bg-primary-light p-4 text-sm text-primary">
             If an account with that email exists, a password reset link has been sent. Please check
             your inbox.
           </div>

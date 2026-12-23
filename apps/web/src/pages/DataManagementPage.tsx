@@ -164,7 +164,7 @@ export function DataManagementPage() {
             void exportsQuery.refetch();
             void backupsQuery.refetch();
           }}
-          className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-medium text-ink hover:bg-emerald-50"
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-medium text-ink hover:bg-primary-light/70"
         >
           <RefreshCw className="h-4 w-4" />
           Refresh
@@ -172,8 +172,8 @@ export function DataManagementPage() {
       </div>
 
       {statusMessage && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+        <div className="flex items-center gap-2 rounded-xl border border-accent-blue/50 bg-primary-light px-4 py-3 text-sm text-ink">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
           <span>{statusMessage}</span>
         </div>
       )}
@@ -294,7 +294,7 @@ export function DataManagementPage() {
                       <button
                         type="button"
                         onClick={() => void dataManagementApi.downloadExport(job.id, job.fileName)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-emerald-100"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary-light/80"
                       >
                         <Download className="h-3.5 w-3.5" />
                         Download
@@ -356,14 +356,14 @@ export function DataManagementPage() {
                   <button
                     type="button"
                     onClick={() => verifyBackupMutation.mutate(b.id)}
-                    className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink hover:bg-emerald-50"
+                    className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink hover:bg-primary-light/70"
                   >
                     Verify
                   </button>
                   <button
                     type="button"
                     onClick={() => void dataManagementApi.downloadBackup(b.id, b.fileName)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-emerald-100"
+                    className="inline-flex items-center gap-1 rounded-lg bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary-light/80"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Download
@@ -399,12 +399,12 @@ export function DataManagementPage() {
             type="file"
             accept="application/json,.json"
             onChange={(e) => void handleRestoreFileChange(e)}
-            className="block text-sm text-ink file:mr-4 file:rounded-xl file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-emerald-100"
+            className="block text-sm text-ink file:mr-4 file:rounded-xl file:border-0 file:bg-primary-light file:px-4 file:py-2 file:text-sm file:font-semibold file:text-primary hover:file:bg-primary-light/80"
           />
         </div>
 
         {restorePreview && (
-          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4 text-sm">
+          <div className="mt-4 rounded-xl border border-accent-blue/50 bg-primary-light/50 p-4 text-sm">
             <p className="font-semibold text-ink">
               Restore Preview (Schema v{restorePreview.schemaVersion})
             </p>

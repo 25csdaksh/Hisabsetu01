@@ -76,7 +76,7 @@ export function VerifyEmailPage() {
           </div>
         )}
         {statusMessage && (
-          <div className="rounded-lg border border-emerald-200 bg-primary-light px-3.5 py-2.5 text-sm text-primary">
+          <div className="rounded-lg border border-accent-blue/50 bg-primary-light px-3.5 py-2.5 text-sm text-primary">
             {statusMessage}
           </div>
         )}

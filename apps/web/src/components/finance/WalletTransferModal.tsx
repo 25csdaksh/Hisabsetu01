@@ -141,7 +141,7 @@ export function WalletTransferModal({
           </div>
 
           {fromWallet && toWallet && amountMinorPreview > 0 && (
-            <div className="rounded-xl border border-emerald-200 bg-primary-light/60 p-3 text-xs text-primary">
+            <div className="rounded-xl border border-accent-blue/50 bg-primary-light/60 p-3 text-xs text-primary">
               <p className="font-semibold">Transfer Summary (not counted as an expense)</p>
               <p className="mt-1">
                 {fromWallet.name}:{' '}
