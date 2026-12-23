@@ -25,6 +25,7 @@ export interface IGroupExpense extends Document {
     shares?: number;
   }>;
   status: 'active' | 'deleted';
+  attachmentIds: mongoose.Types.ObjectId[];
   createdByUserId: mongoose.Types.ObjectId;
   updatedByUserId?: mongoose.Types.ObjectId;
   idempotencyKey?: string;
@@ -54,6 +55,7 @@ const groupExpenseSchema = new Schema<IGroupExpense>(
       },
     ],
     status: { type: String, enum: ['active', 'deleted'], default: 'active' },
+    attachmentIds: [{ type: Schema.Types.ObjectId, ref: 'Attachment' }],
     createdByUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     updatedByUserId: { type: Schema.Types.ObjectId, ref: 'User' },
     idempotencyKey: { type: String, trim: true },

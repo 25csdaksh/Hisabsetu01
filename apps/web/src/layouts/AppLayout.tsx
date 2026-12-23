@@ -4,6 +4,7 @@ import {
   Home,
   LogOut,
   Receipt,
+  ScanLine,
   ShieldCheck,
   Users,
   Wallet,
@@ -15,6 +16,7 @@ const navItems = [
   { to: '/', label: 'Dashboard', icon: Home, end: true },
   { to: '/expenses', label: 'Expenses', icon: Receipt, end: false },
   { to: '/groups', label: 'Groups', icon: Users, end: false },
+  { to: '/receipt-scanner', label: 'Receipt Scanner', icon: ScanLine, end: false },
   { to: '/reports', label: 'Reports', icon: BarChart3, end: false },
   { to: '/wallets', label: 'Wallets', icon: Wallet, end: false },
 ];

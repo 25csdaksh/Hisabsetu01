@@ -4,6 +4,7 @@ import type {
   GroupCategory,
   LanguageCode,
   NotificationType,
+  OcrLanguage,
   PaymentMethod,
   SplitMethod,
   ThemePreference,
@@ -149,10 +150,14 @@ export interface ExpenseCategoryDTO {
 export interface AttachmentDTO {
   id: string;
   userId: string;
+  transactionType?: 'personal_expense' | 'group_expense';
+  transactionId?: string;
+  groupId?: string;
   expenseId?: string;
   originalName: string;
   mimeType: string;
   sizeBytes: number;
+  checksum: string;
   storageProvider: string;
   url: string;
   createdAt: string;
@@ -440,16 +445,47 @@ export interface FinancialReportDTO {
   expenses: PaginatedResponse<ExpenseDTO>;
 }
 
+export interface OcrLineItemDTO {
+  description: string;
+  quantity?: number;
+  unitPriceMinor?: number;
+  amountMinor?: number;
+}
+
 export interface OcrExtractedDataDTO {
   receiptId: string;
   merchantName?: string;
   totalAmountMinor?: number;
-  date?: string;
+  subtotalMinor?: number;
   taxAmountMinor?: number;
+  discountMinor?: number;
+  date?: string;
+  time?: string;
+  paymentMethod?: PaymentMethod;
   invoiceNumber?: string;
-  lineItems: Array<{ description: string; amountMinor?: number }>;
+  currency: CurrencyCode;
+  lineItems: OcrLineItemDTO[];
   suggestedCategory: string;
   rawText: string;
   confidence: number;
+  requiresManualVerification: boolean;
+  fieldConfidences: Record<string, number>;
   isPossibleDuplicate: boolean;
+}
+
+export interface ReceiptScanDTO {
+  id: string;
+  userId: string;
+  attachmentId: string;
+  attachmentUrl?: string;
+  status: 'uploaded' | 'processing' | 'completed' | 'failed' | 'confirmed' | 'cancelled';
+  ocrLanguage: OcrLanguage;
+  originalFileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  extractedData?: OcrExtractedDataDTO;
+  processingError?: string;
+  linkedExpenseId?: string;
+  createdAt: string;
+  updatedAt: string;
 }

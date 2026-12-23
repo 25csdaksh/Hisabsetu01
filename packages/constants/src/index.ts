@@ -106,6 +106,15 @@ export const ALLOWED_ATTACHMENT_MIME_TYPES = [
 
 export const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
+export const OCR_LANGUAGES = ['eng', 'hin', 'guj'] as const;
+export type OcrLanguage = (typeof OCR_LANGUAGES)[number];
+
+export const OCR_LANGUAGE_LABELS: Record<OcrLanguage, string> = {
+  eng: 'English',
+  hin: 'Hindi (हिन्दी)',
+  guj: 'Gujarati (ગુજરાતી)',
+};
+
 export const NOTIFICATION_TYPES = [
   'expense_added',
   'expense_updated',

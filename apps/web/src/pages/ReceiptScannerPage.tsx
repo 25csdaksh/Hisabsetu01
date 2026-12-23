@@ -1,0 +1,439 @@
+import { useState, type DragEvent } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Camera, RotateCw, Trash2, Upload } from 'lucide-react';
+import { fromMinorUnits, toMinorUnits } from '@hisabsetu/calculations';
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  OCR_LANGUAGES,
+  OCR_LANGUAGE_LABELS,
+  PAYMENT_METHODS,
+  PAYMENT_METHOD_LABELS,
+  type OcrLanguage,
+  type PaymentMethod,
+} from '@hisabsetu/constants';
+import type { ReceiptScanDTO } from '@hisabsetu/shared';
+import { financeApi } from '@/services/financeApi';
+import { getApiOriginBase, receiptApi } from '@/services/receiptApi';
+
+export function ReceiptScannerPage() {
+  const queryClient = useQueryClient();
+  const [language, setLanguage] = useState<OcrLanguage>('eng');
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [activeReceipt, setActiveReceipt] = useState<ReceiptScanDTO | null>(null);
+  const [rotationDeg, setRotationDeg] = useState(0);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  // Editable review state
+  const [title, setTitle] = useState('');
+  const [amountMajor, setAmountMajor] = useState('');
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [walletId, setWalletId] = useState('');
+  const [category, setCategory] = useState<string>(DEFAULT_EXPENSE_CATEGORIES[0].name);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
+  const [notes, setNotes] = useState('');
+
+  const walletsQuery = useQuery({
+    queryKey: ['wallets', { includeArchived: false }],
+    queryFn: () => financeApi.listWallets({ includeArchived: false }),
+  });
+
+  const receiptsQuery = useQuery({
+    queryKey: ['receipts'],
+    queryFn: () => receiptApi.listReceipts(),
+  });
+
+  const populateReviewForm = (r: ReceiptScanDTO) => {
+    const ext = r.extractedData;
+    const activeWallets = (walletsQuery.data?.wallets ?? []).filter((w) => !w.isArchived);
+    const defWallet = activeWallets.find((w) => w.isDefault) ?? activeWallets[0];
+
+    setTitle(ext?.merchantName ?? r.originalFileName.replace(/\.[^.]+$/, ''));
+    setAmountMajor(
+      ext?.totalAmountMinor ? String(fromMinorUnits(ext.totalAmountMinor, ext.currency)) : ''
+    );
+    setDate(ext?.date ?? new Date().toISOString().slice(0, 10));
+    setWalletId(defWallet?.id ?? '');
+    setCategory(ext?.suggestedCategory ?? DEFAULT_EXPENSE_CATEGORIES[0].name);
+    setPaymentMethod(ext?.paymentMethod ?? 'upi');
+    setNotes(ext?.invoiceNumber ? `Invoice #${ext.invoiceNumber}` : '');
+  };
+
+  const uploadAndProcessMutation = useMutation({
+    mutationFn: async (file: File) => {
+      setErrorMsg(null);
+      setSuccessMsg(null);
+      setUploadProgress(0);
+      setRotationDeg(0);
+      const uploaded = await receiptApi.uploadReceipt(file, language, setUploadProgress);
+      const processed = await receiptApi.processReceipt(uploaded.receipt.id, language);
+      return processed.receipt;
+    },
+    onSuccess: async (receipt) => {
+      setActiveReceipt(receipt);
+      populateReviewForm(receipt);
+      await queryClient.invalidateQueries({ queryKey: ['receipts'] });
+    },
+    onError: (err) => setErrorMsg(err instanceof Error ? err.message : 'Receipt scan failed'),
+  });
+
+  const confirmMutation = useMutation({
+    mutationFn: async () => {
+      if (!activeReceipt) throw new Error('No receipt selected');
+      const amt = Number(amountMajor);
+      if (!title.trim()) throw new Error('Merchant / title is required');
+      if (!walletId) throw new Error('Select a wallet');
+      if (!Number.isFinite(amt) || amt <= 0) throw new Error('Enter a valid amount');
+
+      const wallet = (walletsQuery.data?.wallets ?? []).find((w) => w.id === walletId);
+      return receiptApi.confirmReceipt(activeReceipt.id, {
+        walletId,
+        title: title.trim(),
+        amountMinor: toMinorUnits(amt, wallet?.currency ?? 'INR'),
+        category,
+        transactionDate: date,
+        paymentMethod,
+        notes: notes.trim() || undefined,
+        idempotencyKey: `rec_conf_${activeReceipt.id}`,
+      });
+    },
+    onSuccess: async (res) => {
+      setActiveReceipt(res.receipt);
+      setSuccessMsg('Expense created and linked to receipt!');
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['receipts'] }),
+        queryClient.invalidateQueries({ queryKey: ['expenses'] }),
+        queryClient.invalidateQueries({ queryKey: ['wallets'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+      ]);
+    },
+    onError: (err) => setErrorMsg(err instanceof Error ? err.message : 'Confirmation failed'),
+  });
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const file = e.dataTransfer.files?.[0];
+    if (file) uploadAndProcessMutation.mutate(file);
+  };
+
+  const wallets = (walletsQuery.data?.wallets ?? []).filter((w) => !w.isArchived);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-heading text-2xl font-bold text-ink">Receipt Scanner & OCR</h1>
+          <p className="text-sm text-ink-muted">
+            Upload or capture a receipt, review extracted fields, and confirm to record an expense.
+          </p>
+        </div>
+
+        <select
+          value={language}
+          onChange={(e) => setLanguage(e.target.value as OcrLanguage)}
+          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-medium"
+        >
+          {OCR_LANGUAGES.map((lang) => (
+            <option key={lang} value={lang}>
+              OCR: {OCR_LANGUAGE_LABELS[lang]}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {errorMsg && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {errorMsg}
+        </div>
+      )}
+      {successMsg && (
+        <div className="rounded-xl border border-emerald-200 bg-primary-light px-4 py-3 text-sm text-primary">
+          {successMsg}
+        </div>
+      )}
+
+      {/* Upload / Drag-Drop Zone */}
+      <div
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={handleDrop}
+        className="rounded-2xl border-2 border-dashed border-emerald-900/20 bg-surface p-8 text-center"
+      >
+        <Upload className="mx-auto h-8 w-8 text-primary" />
+        <p className="mt-2 font-heading text-base font-bold text-ink">
+          Drag & drop receipt image or PDF here
+        </p>
+        <p className="mt-1 text-xs text-ink-muted">JPG, JPEG, PNG, WEBP, or PDF (max 10 MB)</p>
+
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          <label className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover">
+            Choose File
+            <input
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) uploadAndProcessMutation.mutate(file);
+              }}
+            />
+          </label>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-gray-50">
+            <Camera className="h-4 w-4" />
+            Camera Capture
+            <input
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) uploadAndProcessMutation.mutate(file);
+              }}
+            />
+          </label>
+        </div>
+
+        {uploadAndProcessMutation.isPending && (
+          <div className="mx-auto mt-4 max-w-xs">
+            <div className="h-2 overflow-hidden rounded-full bg-gray-200">
+              <div
+                className="h-full bg-primary transition-all"
+                style={{ width: `${uploadProgress}%` }}
+              />
+            </div>
+            <p className="mt-1 text-xs text-ink-muted">
+              {uploadProgress < 100 ? `Uploading ${uploadProgress}%...` : 'Running OCR extraction...'}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* Preview + Review Form */}
+      {activeReceipt && activeReceipt.status !== 'confirmed' && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-lg font-bold text-ink">Receipt Preview</h2>
+              <button
+                type="button"
+                onClick={() => setRotationDeg((r) => (r + 90) % 360)}
+                className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium"
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+                Rotate
+              </button>
+            </div>
+            <div className="mt-4 flex min-h-64 items-center justify-center overflow-hidden rounded-xl bg-background p-4">
+              {activeReceipt.mimeType === 'application/pdf' ? (
+                <a
+                  href={`${getApiOriginBase()}${activeReceipt.attachmentUrl}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sm font-semibold text-primary underline"
+                >
+                  Open Uploaded PDF ({activeReceipt.originalFileName})
+                </a>
+              ) : (
+                <img
+                  src={`${getApiOriginBase()}${activeReceipt.attachmentUrl}`}
+                  alt="Receipt preview"
+                  className="max-h-96 object-contain transition-transform"
+                  style={{ transform: `rotate(${rotationDeg}deg)` }}
+                />
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-lg font-bold text-ink">Review & Confirm Expense</h2>
+              {activeReceipt.extractedData && (
+                <span className="rounded-full bg-primary-light px-2.5 py-0.5 text-xs font-semibold text-primary">
+                  OCR Confidence: {activeReceipt.extractedData.confidence}%
+                </span>
+              )}
+            </div>
+
+            {activeReceipt.extractedData?.requiresManualVerification && (
+              <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Please verify the extracted fields below before confirming.
+              </div>
+            )}
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setErrorMsg(null);
+                confirmMutation.mutate();
+              }}
+              className="mt-4 space-y-3"
+            >
+              <div>
+                <label className="block text-xs font-medium text-ink">Merchant / Title</label>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+                  required
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-ink">Amount</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    value={amountMajor}
+                    onChange={(e) => setAmountMajor(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-ink">Date</label>
+                  <input
+                    type="date"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="block text-xs font-medium text-ink">Wallet</label>
+                  <select
+                    value={walletId}
+                    onChange={(e) => setWalletId(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-2.5 py-2 text-sm"
+                    required
+                  >
+                    {wallets.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-ink">Category</label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-2.5 py-2 text-sm"
+                  >
+                    {DEFAULT_EXPENSE_CATEGORIES.map((c) => (
+                      <option key={c.key} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-ink">Payment Method</label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
+                    className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-2.5 py-2 text-sm"
+                  >
+                    {PAYMENT_METHODS.map((pm) => (
+                      <option key={pm} value={pm}>
+                        {PAYMENT_METHOD_LABELS[pm]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-ink">Notes</label>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void receiptApi.cancelReceipt(activeReceipt.id).then(() => {
+                      setActiveReceipt(null);
+                      void queryClient.invalidateQueries({ queryKey: ['receipts'] });
+                    })
+                  }
+                  className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-ink"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={confirmMutation.isPending}
+                  className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
+                >
+                  {confirmMutation.isPending ? 'Saving...' : 'Confirm & Save Expense'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Scan History */}
+      <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <h2 className="font-heading text-lg font-bold text-ink">Recent Receipt Scans</h2>
+        {(receiptsQuery.data?.receipts ?? []).length === 0 ? (
+          <p className="mt-2 text-sm text-ink-muted">No receipts scanned yet.</p>
+        ) : (
+          <div className="mt-3 divide-y divide-gray-100 text-sm">
+            {(receiptsQuery.data?.receipts ?? []).map((r) => (
+              <div key={r.id} className="flex items-center justify-between py-3">
+                <div>
+                  <p className="font-semibold text-ink">{r.originalFileName}</p>
+                  <p className="text-xs text-ink-muted">
+                    Status: {r.status} • Language: {OCR_LANGUAGE_LABELS[r.ocrLanguage]} •{' '}
+                    {new Date(r.createdAt).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {r.status !== 'confirmed' && r.status !== 'cancelled' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveReceipt(r);
+                        populateReviewForm(r);
+                      }}
+                      className="rounded-lg border border-primary/30 px-2.5 py-1 text-xs font-semibold text-primary"
+                    >
+                      Review
+                    </button>
+                  )}
+                  {r.status !== 'confirmed' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void receiptApi
+                          .deleteReceipt(r.id)
+                          .then(() => queryClient.invalidateQueries({ queryKey: ['receipts'] }))
+                      }
+                      className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

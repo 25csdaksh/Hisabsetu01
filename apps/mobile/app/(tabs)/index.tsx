@@ -112,6 +112,14 @@ export default function MobileHomeScreen() {
           </Button>
           <Button
             mode="outlined"
+            onPress={() => router.push('/scanner')}
+            style={styles.secondaryBtn}
+            textColor="#065F46"
+          >
+            Scan Receipt
+          </Button>
+          <Button
+            mode="outlined"
             onPress={() => router.push('/(tabs)/reports')}
             style={styles.secondaryBtn}
             textColor="#065F46"
