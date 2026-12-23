@@ -8,6 +8,7 @@ export interface ISession extends Document {
   deviceInfo?: string;
   userAgent?: string;
   ipAddress?: string;
+  rememberDevice: boolean;
   expiresAt: Date;
   lastUsedAt: Date;
   revokedAt?: Date;
@@ -23,6 +24,7 @@ const sessionSchema = new Schema<ISession>(
     deviceInfo: { type: String, trim: true, maxlength: 150 },
     userAgent: { type: String, trim: true, maxlength: 300 },
     ipAddress: { type: String, trim: true, maxlength: 64 },
+    rememberDevice: { type: Boolean, default: true },
     expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } },
     lastUsedAt: { type: Date, default: Date.now },
     revokedAt: { type: Date },

@@ -338,7 +338,10 @@ export const authService = {
     return { sent: emailResult.sent };
   },
 
-  async login(input: { email: string; password: string }, meta: RequestMeta) {
+  async login(
+    input: { email: string; password: string; rememberDevice?: boolean },
+    meta: RequestMeta
+  ) {
     const normalized = normalizeEmail(input.email);
     const user = await UserModel.findOne({ normalizedEmail: normalized }).select(
       '+passwordHash +failedLoginAttempts +lockUntil'
@@ -398,10 +401,14 @@ export const authService = {
       );
     }
 
+    const rememberDevice = input.rememberDevice !== false;
     const refreshToken = generateRefreshToken();
     const refreshTokenHash = sha256(refreshToken);
     const tokenFamilyId = generateRandomToken(16);
-    const refreshExpiresAt = new Date(Date.now() + parseDurationMs(env.JWT_REFRESH_EXPIRES_IN));
+    const refreshDurationMs = rememberDevice
+      ? parseDurationMs(env.JWT_REFRESH_EXPIRES_IN)
+      : 12 * 60 * 60 * 1000;
+    const refreshExpiresAt = new Date(Date.now() + refreshDurationMs);
 
     const session = await SessionModel.create({
       userId: user._id,
@@ -410,6 +417,7 @@ export const authService = {
       deviceInfo: meta.deviceInfo,
       userAgent: meta.userAgent,
       ipAddress: meta.ipAddress,
+      rememberDevice,
       expiresAt: refreshExpiresAt,
       lastUsedAt: new Date(),
     });
@@ -446,6 +454,7 @@ export const authService = {
       user: toUserDTO(user, profile),
       accessToken: access.token,
       refreshToken,
+      rememberDevice,
       expiresIn: access.expiresInSeconds,
     };
   },
@@ -488,9 +497,13 @@ export const authService = {
       throw new UnauthorizedError('Account is inactive');
     }
 
+    const rememberDevice = session.rememberDevice !== false;
     const nextRefreshToken = generateRefreshToken();
     const nextRefreshHash = sha256(nextRefreshToken);
-    const nextExpiresAt = new Date(Date.now() + parseDurationMs(env.JWT_REFRESH_EXPIRES_IN));
+    const refreshDurationMs = rememberDevice
+      ? parseDurationMs(env.JWT_REFRESH_EXPIRES_IN)
+      : 12 * 60 * 60 * 1000;
+    const nextExpiresAt = new Date(Date.now() + refreshDurationMs);
 
     // Atomic conditional update prevents concurrent refresh race conditions
     const rotated = await SessionModel.findOneAndUpdate(
@@ -529,6 +542,7 @@ export const authService = {
     return {
       accessToken: access.token,
       refreshToken: nextRefreshToken,
+      rememberDevice,
       expiresIn: access.expiresInSeconds,
     };
   },

@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -26,6 +26,7 @@ export function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
+    defaultValues: { rememberDevice: true },
   });
 
   const onSubmit = async (values: LoginFormValues) => {
@@ -99,6 +100,15 @@ export function LoginPage() {
             <p className="mt-1 text-xs text-red-600">{errors.password.message}</p>
           )}
         </div>
+
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input
+            type="checkbox"
+            {...register('rememberDevice')}
+            className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+          />
+          <span>Remember this device</span>
+        </label>
 
         <button
           type="submit"

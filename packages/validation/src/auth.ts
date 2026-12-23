@@ -59,6 +59,7 @@ export const resendOtpSchema = z.object({
 export const loginSchema = z.object({
   email: z.string().trim().email('Valid email is required').toLowerCase(),
   password: z.string().min(1, 'Password is required'),
+  rememberDevice: z.boolean().optional().default(true),
 });
 
 export const forgotPasswordSchema = z.object({

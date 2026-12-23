@@ -1,5 +1,5 @@
 import type { SessionDTO, UserDTO } from '@hisabsetu/shared';
-import { apiRequest } from './apiClient';
+import { apiRequest, refreshAccessToken, type RefreshResult } from './apiClient';
 
 export interface LoginResponseData {
   user: UserDTO;
@@ -43,7 +43,7 @@ export const authApi = {
     });
   },
 
-  login(payload: { email: string; password: string }) {
+  login(payload: { email: string; password: string; rememberDevice?: boolean }) {
     return apiRequest<LoginResponseData>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -51,11 +51,8 @@ export const authApi = {
     });
   },
 
-  refresh() {
-    return apiRequest<{ accessToken: string; expiresIn: number }>('/auth/refresh', {
-      method: 'POST',
-      skipAuthRefresh: true,
-    });
+  refresh(): Promise<RefreshResult> {
+    return refreshAccessToken();
   },
 
   logout() {

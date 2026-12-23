@@ -18,8 +18,13 @@ export function resolveApiBaseUrl(
 
 export const API_BASE_URL = resolveApiBaseUrl();
 
+export type RefreshResult =
+  | { status: 'ok'; accessToken: string }
+  | { status: 'unauthenticated' }
+  | { status: 'network_error'; message: string };
+
 let accessToken: string | null = null;
-let refreshPromise: Promise<string | null> | null = null;
+let refreshPromise: Promise<RefreshResult> | null = null;
 let onUnauthorizedCallback: (() => void) | null = null;
 
 export function setAccessToken(token: string | null) {
@@ -70,30 +75,53 @@ async function fetchWithTimeout(input: string, init: RequestInit): Promise<Respo
   }
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+/**
+ * Single-flight refresh shared by AuthContext startup and 401 request retries.
+ * Prevents React StrictMode / concurrent requests from triggering token-reuse revocation,
+ * and distinguishes temporary network outages from real 401/403 session revocation.
+ */
+export async function refreshAccessToken(): Promise<RefreshResult> {
   if (refreshPromise) return refreshPromise;
 
-  refreshPromise = (async () => {
+  refreshPromise = (async (): Promise<RefreshResult> => {
     try {
       const res = await fetchWithTimeout(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
       });
-      if (!res.ok) {
+
+      if (res.status === 401 || res.status === 403) {
         setAccessToken(null);
-        return null;
+        return { status: 'unauthenticated' };
       }
-      const json = (await res.json()) as ApiResponse<{ accessToken: string }>;
-      if (json.success && json.data.accessToken) {
+
+      if (res.status >= 500) {
+        return {
+          status: 'network_error',
+          message: 'Server is temporarily unavailable. Please retry in a moment.',
+        };
+      }
+
+      const json = (await res.json().catch(() => null)) as ApiResponse<{
+        accessToken: string;
+      }> | null;
+
+      if (res.ok && json?.success && json.data.accessToken) {
         setAccessToken(json.data.accessToken);
-        return json.data.accessToken;
+        return { status: 'ok', accessToken: json.data.accessToken };
       }
+
       setAccessToken(null);
-      return null;
-    } catch {
-      setAccessToken(null);
-      return null;
+      return { status: 'unauthenticated' };
+    } catch (err) {
+      return {
+        status: 'network_error',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Unable to reach the server. Your session will resume once connected.',
+      };
     } finally {
       refreshPromise = null;
     }
@@ -121,15 +149,19 @@ export async function apiRequest<T>(
   });
 
   if (response.status === 401 && !skipAuthRefresh && !path.startsWith('/auth/refresh')) {
-    const newToken = await refreshAccessToken();
-    if (newToken) {
+    const refreshResult = await refreshAccessToken();
+    if (refreshResult.status === 'ok') {
       response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
         ...rest,
         credentials: 'include',
-        headers: makeHeaders(newToken),
+        headers: makeHeaders(refreshResult.accessToken),
       });
-    } else if (onUnauthorizedCallback) {
-      onUnauthorizedCallback();
+    } else if (refreshResult.status === 'unauthenticated') {
+      if (onUnauthorizedCallback) {
+        onUnauthorizedCallback();
+      }
+    } else {
+      throw new ApiClientError(503, 'SERVER_UNAVAILABLE', refreshResult.message);
     }
   }
 

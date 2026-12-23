@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { UserDTO } from '@hisabsetu/shared';
-import { setAccessToken, setOnUnauthorized } from '@/services/apiClient';
+import { ApiClientError, setAccessToken, setOnUnauthorized } from '@/services/apiClient';
 import { authApi } from '@/services/authApi';
 import { applyThemePreference } from '@/utils/theme';
 
@@ -16,6 +16,7 @@ interface AuthContextValue {
   user: UserDTO | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  connectionError: string | null;
   setSessionUser: (user: UserDTO, accessToken: string) => void;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
@@ -27,42 +28,70 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<UserDTO | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
 
   const clearAuth = useCallback(() => {
     setAccessToken(null);
     setUser(null);
+    setConnectionError(null);
   }, []);
 
   const refreshSession = useCallback(async () => {
-    try {
-      const refreshed = await authApi.refresh();
-      setAccessToken(refreshed.accessToken);
-      const { user: currentUser } = await authApi.getMe();
-      applyThemePreference(currentUser.theme);
-      setUser(currentUser);
-    } catch {
-      clearAuth();
+    setConnectionError(null);
+    const result = await authApi.refresh();
+    if (result.status === 'ok') {
+      try {
+        const { user: currentUser } = await authApi.getMe();
+        applyThemePreference(currentUser.theme);
+        setUser(currentUser);
+        setConnectionError(null);
+      } catch (err) {
+        if (err instanceof ApiClientError && (err.status === 0 || err.status >= 500)) {
+          setConnectionError(err.message);
+        } else {
+          clearAuth();
+        }
+      }
+      return;
     }
+
+    if (result.status === 'network_error') {
+      setConnectionError(result.message);
+      return;
+    }
+
+    clearAuth();
   }, [clearAuth]);
 
   useEffect(() => {
     setOnUnauthorized(clearAuth);
     let active = true;
     (async () => {
-      try {
-        const refreshed = await authApi.refresh();
-        if (!active) return;
-        setAccessToken(refreshed.accessToken);
-        const { user: currentUser } = await authApi.getMe();
-        if (active) {
+      const result = await authApi.refresh();
+      if (!active) return;
+
+      if (result.status === 'ok') {
+        try {
+          const { user: currentUser } = await authApi.getMe();
+          if (!active) return;
           applyThemePreference(currentUser.theme);
           setUser(currentUser);
+          setConnectionError(null);
+        } catch (err) {
+          if (!active) return;
+          if (err instanceof ApiClientError && (err.status === 0 || err.status >= 500)) {
+            setConnectionError(err.message);
+          } else {
+            clearAuth();
+          }
         }
-      } catch {
-        if (active) clearAuth();
-      } finally {
-        if (active) setIsLoading(false);
+      } else if (result.status === 'network_error') {
+        setConnectionError(result.message);
+      } else {
+        clearAuth();
       }
+
+      if (active) setIsLoading(false);
     })();
     return () => {
       active = false;
@@ -72,6 +101,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const setSessionUser = useCallback((nextUser: UserDTO, accessToken: string) => {
     setAccessToken(accessToken);
     applyThemePreference(nextUser.theme);
+    setConnectionError(null);
     setUser(nextUser);
   }, []);
 
@@ -96,12 +126,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       isLoading,
       isAuthenticated: Boolean(user),
+      connectionError,
       setSessionUser,
       logout,
       logoutAll,
       refreshSession,
     }),
-    [user, isLoading, setSessionUser, logout, logoutAll, refreshSession]
+    [user, isLoading, connectionError, setSessionUser, logout, logoutAll, refreshSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

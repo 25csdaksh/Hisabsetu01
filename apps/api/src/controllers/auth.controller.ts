@@ -14,14 +14,14 @@ function getRequestMeta(req: Request): RequestMeta {
   };
 }
 
-function setRefreshCookie(res: Response, refreshToken: string) {
+function setRefreshCookie(res: Response, refreshToken: string, rememberDevice = true) {
   const maxAge = parseDurationMs(env.JWT_REFRESH_EXPIRES_IN);
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
     httpOnly: true,
     secure: env.NODE_ENV === 'production',
     sameSite: env.NODE_ENV === 'production' ? 'none' : 'lax',
     path: '/api/v1/auth',
-    maxAge,
+    ...(rememberDevice ? { maxAge } : {}),
     ...(env.COOKIE_DOMAIN ? { domain: env.COOKIE_DOMAIN } : {}),
   });
 }
@@ -70,7 +70,7 @@ export const authController = {
 
   async login(req: Request, res: Response) {
     const result = await authService.login(req.body, getRequestMeta(req));
-    setRefreshCookie(res, result.refreshToken);
+    setRefreshCookie(res, result.refreshToken, result.rememberDevice);
 
     res.status(200).json({
       success: true,
@@ -94,7 +94,7 @@ export const authController = {
     }
 
     const result = await authService.refresh(token, getRequestMeta(req));
-    setRefreshCookie(res, result.refreshToken);
+    setRefreshCookie(res, result.refreshToken, result.rememberDevice);
 
     res.status(200).json({
       success: true,
