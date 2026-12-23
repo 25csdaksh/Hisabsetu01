@@ -1,6 +1,7 @@
 import type {
   CurrencyCode,
   ExportFormat,
+  GroupCategory,
   LanguageCode,
   NotificationType,
   PaymentMethod,
@@ -188,6 +189,7 @@ export interface GroupMemberDTO {
   fullName: string;
   email: string;
   role: 'admin' | 'member';
+  status: 'active' | 'left' | 'removed';
   joinedAt: string;
 }
 
@@ -198,7 +200,8 @@ export interface GroupInvitationDTO {
   invitedByUserId: string;
   invitedByName?: string;
   inviteeEmail: string;
-  status: 'pending' | 'accepted' | 'rejected' | 'expired';
+  status: 'pending' | 'accepted' | 'rejected' | 'expired' | 'revoked';
+  expiresAt: string;
   createdAt: string;
 }
 
@@ -220,11 +223,14 @@ export interface GroupExpenseDTO {
   paidByName?: string;
   category: string;
   description?: string;
+  notes?: string;
   expenseDate: string;
   splitMethod: SplitMethod;
   splits: GroupSplitShareDTO[];
+  status: 'active' | 'deleted';
   createdByUserId: string;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface GroupSettlementDTO {
@@ -236,9 +242,10 @@ export interface GroupSettlementDTO {
   toUserName?: string;
   amountMinor: number;
   currency: CurrencyCode;
-  status: 'partial' | 'completed';
+  status: 'completed' | 'cancelled' | 'reversed';
   notes?: string;
   settledAt: string;
+  createdByUserId: string;
   createdAt: string;
 }
 
@@ -247,7 +254,11 @@ export interface GroupMemberBalanceDTO {
   fullName: string;
   totalPaidMinor: number;
   totalShareMinor: number;
+  settledPaidMinor: number;
+  settledReceivedMinor: number;
   netBalanceMinor: number; // positive = owed to user, negative = user owes
+  amountOwedMinor: number;
+  amountToReceiveMinor: number;
 }
 
 export interface SuggestedSettlementDTO {
@@ -263,12 +274,39 @@ export interface GroupDTO {
   name: string;
   description?: string;
   imageUrl?: string;
+  category: GroupCategory;
   currency: CurrencyCode;
+  status: 'active' | 'archived';
   createdByUserId: string;
   members: GroupMemberDTO[];
-  totalExpensesMinor?: number;
+  memberCount: number;
+  totalExpensesMinor: number;
+  myNetBalanceMinor?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface GroupSummaryDTO {
+  groupId: string;
+  currency: CurrencyCode;
+  totalExpensesMinor: number;
+  expenseCount: number;
+  totalSettlementsMinor: number;
+  settlementCount: number;
+  outstandingTotalMinor: number;
+  balances: GroupMemberBalanceDTO[];
+  suggestions: SuggestedSettlementDTO[];
+}
+
+export interface GroupAuditLogDTO {
+  id: string;
+  groupId: string;
+  actorUserId: string;
+  actorName?: string;
+  action: string;
+  entityType: string;
+  entityId?: string;
+  createdAt: string;
 }
 
 export interface NotificationDTO {
@@ -293,33 +331,113 @@ export interface ExportJobDTO {
   createdAt: string;
 }
 
-export interface DashboardOverviewDTO {
-  todayExpensesMinor: number;
-  weekExpensesMinor: number;
-  monthExpensesMinor: number;
-  yearExpensesMinor: number;
-  periodExpensesMinor: number;
-  totalWalletBalanceMinor: number;
-  totalTransactionsCount: number;
+export interface CurrencyAmountDTO {
   currency: CurrencyCode;
-  walletSummary: Array<{
+  amountMinor: number;
+}
+
+export interface PeriodComparisonDTO {
+  currency: CurrencyCode;
+  currentMonthMinor: number;
+  previousMonthMinor: number;
+  differenceMinor: number;
+  percentageChange: number | null;
+  trend: 'up' | 'down' | 'flat' | 'no_previous_data';
+  label: string;
+}
+
+export interface DashboardOverviewDTO {
+  timezone: string;
+  preferredCurrency: CurrencyCode;
+  activeWalletsCount: number;
+  defaultWalletId?: string;
+  walletBalancesByCurrency: CurrencyAmountDTO[];
+  todayExpensesByCurrency: CurrencyAmountDTO[];
+  weekExpensesByCurrency: CurrencyAmountDTO[];
+  monthExpensesByCurrency: CurrencyAmountDTO[];
+  yearExpensesByCurrency: CurrencyAmountDTO[];
+  totalTransactionsCount: number;
+  averageDailyExpenseByCurrency: CurrencyAmountDTO[];
+  highestSingleExpense: {
     id: string;
-    name: string;
-    type: WalletType;
-    currentBalanceMinor: number;
-    color?: string;
-  }>;
-  categoryBreakdown: Array<{
+    title: string;
+    amountMinor: number;
+    currency: CurrencyCode;
     category: string;
-    totalMinor: number;
+    transactionDate: string;
+  } | null;
+  mostUsedCategory: {
+    category: string;
     count: number;
-    percentage: number;
-  }>;
-  paymentMethodBreakdown: Array<{
-    paymentMethod: PaymentMethod;
     totalMinor: number;
-    count: number;
-  }>;
+    currency: CurrencyCode;
+  } | null;
+  periodComparison: PeriodComparisonDTO[];
+  insights: string[];
+}
+
+export interface ExpenseTrendPointDTO {
+  period: string;
+  label: string;
+  currency: CurrencyCode;
+  totalMinor: number;
+  count: number;
+}
+
+export interface CategoryBreakdownItemDTO {
+  category: string;
+  currency: CurrencyCode;
+  totalMinor: number;
+  count: number;
+  percentage: number;
+  averageMinor: number;
+}
+
+export interface WalletAnalyticsItemDTO {
+  id: string;
+  name: string;
+  type: WalletType;
+  currency: CurrencyCode;
+  openingBalanceMinor: number;
+  currentBalanceMinor: number;
+  totalExpensesMinor: number;
+  expenseCount: number;
+  isDefault: boolean;
+  isArchived: boolean;
+  lastActivityDate?: string;
+}
+
+export interface PaymentBreakdownItemDTO {
+  paymentMethod: PaymentMethod;
+  currency: CurrencyCode;
+  totalMinor: number;
+  count: number;
+  percentage: number;
+}
+
+export interface FinancialReportDTO {
+  reportType: 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
+  timezone: string;
+  startDate: string;
+  endDate: string;
+  totalsByCurrency: CurrencyAmountDTO[];
+  transactionCount: number;
+  averageDailyByCurrency: CurrencyAmountDTO[];
+  highestExpense: {
+    id: string;
+    title: string;
+    amountMinor: number;
+    currency: CurrencyCode;
+    category: string;
+    transactionDate: string;
+  } | null;
+  highestSpendingDay: { date: string; totalMinor: number; currency: CurrencyCode } | null;
+  trend: ExpenseTrendPointDTO[];
+  categoryBreakdown: CategoryBreakdownItemDTO[];
+  walletBreakdown: WalletAnalyticsItemDTO[];
+  paymentBreakdown: PaymentBreakdownItemDTO[];
+  comparison: PeriodComparisonDTO[];
+  expenses: PaginatedResponse<ExpenseDTO>;
 }
 
 export interface OcrExtractedDataDTO {

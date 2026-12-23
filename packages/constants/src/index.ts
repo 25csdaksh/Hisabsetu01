@@ -74,6 +74,25 @@ export type ThemePreference = (typeof THEME_PREFERENCES)[number];
 export const SPLIT_METHODS = ['equal', 'exact', 'percentage', 'shares'] as const;
 export type SplitMethod = (typeof SPLIT_METHODS)[number];
 
+export const GROUP_CATEGORIES = [
+  'friends',
+  'family',
+  'roommates',
+  'trip',
+  'office',
+  'other',
+] as const;
+export type GroupCategory = (typeof GROUP_CATEGORIES)[number];
+
+export const GROUP_CATEGORY_LABELS: Record<GroupCategory, string> = {
+  friends: 'Friends',
+  family: 'Family',
+  roommates: 'Roommates',
+  trip: 'Trip',
+  office: 'Office',
+  other: 'Other',
+};
+
 export const EXPORT_FORMATS = ['csv', 'xlsx', 'pdf'] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 

@@ -146,4 +146,64 @@ describe('Group split & settlement calculations', () => {
       },
     ]);
   });
+
+  it('enforces net-zero invariant across partial and full settlements and rejects invalid splits', () => {
+    expect(() => calculateGroupSplits(0, 'equal', [{ userId: 'a' }])).toThrow();
+    expect(() => calculateGroupSplits(1000, 'equal', [])).toThrow();
+    expect(() =>
+      calculateGroupSplits(1000, 'equal', [{ userId: 'a' }, { userId: 'a' }])
+    ).toThrow('Duplicate participant');
+    expect(() =>
+      calculateGroupSplits(100000, 'exact', [
+        { userId: 'a', exactMinor: 40000 },
+        { userId: 'b', exactMinor: 50000 },
+      ])
+    ).toThrow('does not match total amount');
+    expect(() =>
+      calculateGroupSplits(100000, 'percentage', [
+        { userId: 'a', percentage: 60 },
+        { userId: 'b', percentage: 30 },
+      ])
+    ).toThrow('Percentages must sum to 100');
+    expect(() =>
+      calculateGroupSplits(100000, 'shares', [
+        { userId: 'a', shares: 0 },
+        { userId: 'b', shares: 2 },
+      ])
+    ).toThrow();
+
+    // ₹1,000 (100000 paise) / 3 -> 33334, 33333, 33333
+    const eq = calculateGroupSplits(100000, 'equal', [
+      { userId: 'a' },
+      { userId: 'b' },
+      { userId: 'c' },
+    ]);
+    expect(eq.map((s) => s.shareMinor)).toEqual([33334, 33333, 33333]);
+
+    // Partial settlement reduces net balance accurately and preserves net-zero sum
+    const partialBalances = calculateGroupMemberBalances({
+      members: [
+        { userId: 'daksh', fullName: 'Daksh' },
+        { userId: 'rahul', fullName: 'Rahul' },
+        { userId: 'meet', fullName: 'Meet' },
+      ],
+      expenses: [
+        {
+          paidByUserId: 'daksh',
+          totalAmountMinor: 90000,
+          splits: [
+            { userId: 'daksh', shareMinor: 30000 },
+            { userId: 'rahul', shareMinor: 30000 },
+            { userId: 'meet', shareMinor: 30000 },
+          ],
+        },
+      ],
+      settlements: [{ fromUserId: 'rahul', toUserId: 'daksh', amountMinor: 20000 }],
+    });
+
+    expect(partialBalances.find((b) => b.userId === 'daksh')?.netBalanceMinor).toBe(40000);
+    expect(partialBalances.find((b) => b.userId === 'rahul')?.netBalanceMinor).toBe(-10000);
+    expect(partialBalances.find((b) => b.userId === 'meet')?.netBalanceMinor).toBe(-30000);
+    expect(partialBalances.reduce((acc, b) => acc + b.netBalanceMinor, 0)).toBe(0);
+  });
 });

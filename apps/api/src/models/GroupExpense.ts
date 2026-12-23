@@ -15,6 +15,7 @@ export interface IGroupExpense extends Document {
   paidByUserId: mongoose.Types.ObjectId;
   category: string;
   description?: string;
+  notes?: string;
   expenseDate: Date;
   splitMethod: SplitMethod;
   splits: Array<{
@@ -23,7 +24,9 @@ export interface IGroupExpense extends Document {
     percentage?: number;
     shares?: number;
   }>;
+  status: 'active' | 'deleted';
   createdByUserId: mongoose.Types.ObjectId;
+  updatedByUserId?: mongoose.Types.ObjectId;
   idempotencyKey?: string;
   isDeleted: boolean;
   createdAt: Date;
@@ -39,6 +42,7 @@ const groupExpenseSchema = new Schema<IGroupExpense>(
     paidByUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     category: { type: String, default: 'Other' },
     description: { type: String, trim: true, maxlength: 400 },
+    notes: { type: String, trim: true, maxlength: 400 },
     expenseDate: { type: Date, required: true, index: true },
     splitMethod: { type: String, enum: SPLIT_METHODS, required: true },
     splits: [
@@ -49,7 +53,9 @@ const groupExpenseSchema = new Schema<IGroupExpense>(
         shares: { type: Number },
       },
     ],
+    status: { type: String, enum: ['active', 'deleted'], default: 'active' },
     createdByUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    updatedByUserId: { type: Schema.Types.ObjectId, ref: 'User' },
     idempotencyKey: { type: String, trim: true },
     isDeleted: { type: Boolean, default: false, index: true },
   },
@@ -59,7 +65,7 @@ const groupExpenseSchema = new Schema<IGroupExpense>(
 groupExpenseSchema.index({ groupId: 1, isDeleted: 1, expenseDate: -1 });
 groupExpenseSchema.index(
   { groupId: 1, createdByUserId: 1, idempotencyKey: 1 },
-  { unique: true, sparse: true }
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } }
 );
 
 export const GroupExpenseModel: Model<IGroupExpense> =

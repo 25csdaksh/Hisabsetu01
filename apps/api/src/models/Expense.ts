@@ -59,10 +59,10 @@ const expenseSchema = new Schema<IExpense>(
 expenseSchema.index({ userId: 1, isDeleted: 1, transactionDate: -1 });
 expenseSchema.index({ userId: 1, isDeleted: 1, category: 1, transactionDate: -1 });
 expenseSchema.index({ userId: 1, isDeleted: 1, walletId: 1, transactionDate: -1 });
-expenseSchema.index({ userId: 1, isDeleted: 1, paymentMethod: 1 });
+expenseSchema.index({ userId: 1, isDeleted: 1, paymentMethod: 1, transactionDate: -1 });
 expenseSchema.index(
   { userId: 1, idempotencyKey: 1 },
-  { unique: true, sparse: true }
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } }
 );
 
 export const ExpenseModel: Model<IExpense> =

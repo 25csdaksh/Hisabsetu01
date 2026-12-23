@@ -1,10 +1,21 @@
-import { ArrowLeftRight, Home, LogOut, Receipt, ShieldCheck, Wallet } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  BarChart3,
+  Home,
+  LogOut,
+  Receipt,
+  ShieldCheck,
+  Users,
+  Wallet,
+} from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 
 const navItems = [
-  { to: '/', label: 'Overview', icon: Home, end: true },
+  { to: '/', label: 'Dashboard', icon: Home, end: true },
   { to: '/expenses', label: 'Expenses', icon: Receipt, end: false },
+  { to: '/groups', label: 'Groups', icon: Users, end: false },
+  { to: '/reports', label: 'Reports', icon: BarChart3, end: false },
   { to: '/wallets', label: 'Wallets', icon: Wallet, end: false },
 ];
 

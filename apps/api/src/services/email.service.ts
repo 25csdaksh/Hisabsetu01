@@ -195,4 +195,26 @@ export const emailService = {
       textContent: `Hi ${params.fullName},\n\nA new sign-in to your HisabSetu account occurred from IP: ${params.ipAddress ?? 'Unknown'}.`,
     });
   },
+
+  async sendGroupInvitationEmail(params: {
+    toEmail: string;
+    groupName: string;
+    inviterName: string;
+    inviteUrl: string;
+    expiryHours: number;
+  }): Promise<EmailSendResult> {
+    const htmlContent = wrapBrandedHtml(
+      `Invitation to join "${params.groupName}"`,
+      `<p style="margin:0 0 16px;line-height:1.6;"><strong>${params.inviterName}</strong> invited you to collaborate on shared expenses in <strong>${params.groupName}</strong> on HisabSetu.</p>
+       <p style="margin:24px 0;"><a href="${params.inviteUrl}" style="display:inline-block;padding:12px 24px;background:#065F46;color:#FFFFFF;text-decoration:none;border-radius:8px;font-weight:600;">View Invitation</a></p>
+       <p style="margin:0;font-size:13px;color:#6B7280;">This invitation expires in ${params.expiryHours} hours.</p>`
+    );
+
+    return this.sendEmail({
+      toEmail: params.toEmail,
+      subject: `HisabSetu — You're invited to ${params.groupName}`,
+      htmlContent,
+      textContent: `${params.inviterName} invited you to join "${params.groupName}" on HisabSetu. Open: ${params.inviteUrl}`,
+    });
+  },
 };

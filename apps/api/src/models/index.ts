@@ -15,6 +15,7 @@ export * from './GroupMember.js';
 export * from './GroupInvitation.js';
 export * from './GroupExpense.js';
 export * from './GroupSettlement.js';
+export * from './GroupAuditLog.js';
 export * from './ReceiptScan.js';
 export * from './Notification.js';
 export * from './ExportJob.js';

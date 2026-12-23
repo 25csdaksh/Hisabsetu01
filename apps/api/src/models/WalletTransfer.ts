@@ -38,7 +38,7 @@ const walletTransferSchema = new Schema<IWalletTransfer>(
 walletTransferSchema.index({ userId: 1, transferDate: -1 });
 walletTransferSchema.index(
   { userId: 1, idempotencyKey: 1 },
-  { unique: true, sparse: true }
+  { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } }
 );
 
 export const WalletTransferModel: Model<IWalletTransfer> =

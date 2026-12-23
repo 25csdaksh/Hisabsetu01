@@ -9,7 +9,11 @@ import { logger } from './config/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { categoryRoutes, transactionRoutes } from './routes/categoryAndTransaction.routes.js';
+import { dashboardRoutes } from './routes/dashboard.routes.js';
 import { expenseRoutes } from './routes/expense.routes.js';
+import { groupRoutes } from './routes/group.routes.js';
+import { invitationRoutes } from './routes/invitation.routes.js';
+import { reportRoutes } from './routes/report.routes.js';
 import { walletRoutes } from './routes/wallet.routes.js';
 import { walletTransferRoutes } from './routes/walletTransfer.routes.js';
 
@@ -54,6 +58,10 @@ export function createApp() {
   app.use('/api/v1/wallet-transfers', walletTransferRoutes);
   app.use('/api/v1/categories', categoryRoutes);
   app.use('/api/v1/transactions', transactionRoutes);
+  app.use('/api/v1/dashboard', dashboardRoutes);
+  app.use('/api/v1/reports', reportRoutes);
+  app.use('/api/v1/groups', groupRoutes);
+  app.use('/api/v1/invitations', invitationRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

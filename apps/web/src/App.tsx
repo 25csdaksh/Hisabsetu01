@@ -11,6 +11,20 @@ const HomePage = lazy(() =>
 const WalletsPage = lazy(() =>
   import('@/pages/WalletsPage').then((module) => ({ default: module.WalletsPage }))
 );
+const ReportsPage = lazy(() =>
+  import('@/pages/ReportsPage').then((module) => ({ default: module.ReportsPage }))
+);
+const GroupsPage = lazy(() =>
+  import('@/pages/GroupsPage').then((module) => ({ default: module.GroupsPage }))
+);
+const GroupDetailPage = lazy(() =>
+  import('@/pages/GroupDetailPage').then((module) => ({ default: module.GroupDetailPage }))
+);
+const InvitationAcceptPage = lazy(() =>
+  import('@/pages/InvitationAcceptPage').then((module) => ({
+    default: module.InvitationAcceptPage,
+  }))
+);
 const ExpensesPage = lazy(() =>
   import('@/pages/ExpensesPage').then((module) => ({ default: module.ExpensesPage }))
 );
@@ -64,6 +78,22 @@ export function App() {
                   <Route path="/" element={<HomePage />} />
                   <Route path="/wallets" element={<WalletsPage />} />
                   <Route path="/expenses" element={<ExpensesPage />} />
+                  <Route path="/reports" element={<ReportsPage />} />
+                  <Route path="/groups" element={<GroupsPage />} />
+                  <Route path="/groups/:groupId" element={<GroupDetailPage />} />
+                  <Route
+                    path="/groups/:groupId/expenses"
+                    element={<GroupDetailPage initialTab="expenses" />}
+                  />
+                  <Route
+                    path="/groups/:groupId/balances"
+                    element={<GroupDetailPage initialTab="balances" />}
+                  />
+                  <Route
+                    path="/groups/:groupId/settlements"
+                    element={<GroupDetailPage initialTab="settlements" />}
+                  />
+                  <Route path="/invitations/:token" element={<InvitationAcceptPage />} />
                 </Route>
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />

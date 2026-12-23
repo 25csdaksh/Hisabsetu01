@@ -98,7 +98,7 @@ export function calculateGroupSplits(
       }
       const raw = participants.map((p) => {
         const shares = p.shares ?? 0;
-        if (shares < 0) throw new Error('Shares cannot be negative');
+        if (shares <= 0) throw new Error('Shares must be positive for every participant');
         const exact = (totalAmountMinor * shares) / totalShares;
         const floored = Math.floor(exact);
         return { userId: p.userId, shares, floored, frac: exact - floored };
@@ -132,9 +132,10 @@ export interface GroupBalanceInputSettlement {
 }
 
 /**
- * Computes each member's total paid, total share, and net balance.
+ * Computes each member's total paid, total share, settlements paid/received, and net balance.
  * Positive netBalanceMinor means the member is owed money.
  * Negative netBalanceMinor means the member owes money.
+ * Invariant: sum of all netBalanceMinor === 0.
  */
 export function calculateGroupMemberBalances(params: {
   members: Array<{ userId: string; fullName: string }>;
@@ -148,7 +149,11 @@ export function calculateGroupMemberBalances(params: {
       fullName: m.fullName,
       totalPaidMinor: 0,
       totalShareMinor: 0,
+      settledPaidMinor: 0,
+      settledReceivedMinor: 0,
       netBalanceMinor: 0,
+      amountOwedMinor: 0,
+      amountToReceiveMinor: 0,
     });
   }
 
@@ -171,11 +176,18 @@ export function calculateGroupMemberBalances(params: {
     const from = map.get(st.fromUserId);
     const to = map.get(st.toUserId);
     if (from) {
+      from.settledPaidMinor += st.amountMinor;
       from.netBalanceMinor += st.amountMinor;
     }
     if (to) {
+      to.settledReceivedMinor += st.amountMinor;
       to.netBalanceMinor -= st.amountMinor;
     }
+  }
+
+  for (const b of map.values()) {
+    b.amountOwedMinor = b.netBalanceMinor < 0 ? -b.netBalanceMinor : 0;
+    b.amountToReceiveMinor = b.netBalanceMinor > 0 ? b.netBalanceMinor : 0;
   }
 
   return Array.from(map.values());

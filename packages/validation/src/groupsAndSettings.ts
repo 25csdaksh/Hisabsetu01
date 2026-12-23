@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   EXPORT_FORMATS,
+  GROUP_CATEGORIES,
   SPLIT_METHODS,
   SUPPORTED_CURRENCIES,
   SUPPORTED_LANGUAGES,
@@ -17,6 +18,8 @@ const currencyEnum = z.enum(
 export const createGroupSchema = z.object({
   name: z.string().trim().min(2, 'Group name is required').max(80),
   description: z.string().trim().max(300).optional(),
+  imageUrl: z.string().url().optional(),
+  category: z.enum(GROUP_CATEGORIES).default('friends'),
   currency: currencyEnum.default('INR'),
   memberEmails: z.array(z.string().trim().email().toLowerCase()).max(30).optional(),
 });
@@ -24,6 +27,12 @@ export const createGroupSchema = z.object({
 export const updateGroupSchema = z.object({
   name: z.string().trim().min(2).max(80).optional(),
   description: z.string().trim().max(300).optional().nullable(),
+  category: z.enum(GROUP_CATEGORIES).optional(),
+  imageUrl: z.string().url().optional().nullable(),
+});
+
+export const updateMemberRoleSchema = z.object({
+  role: z.enum(['admin', 'member']),
 });
 
 export const inviteGroupMemberSchema = z.object({
@@ -36,6 +45,7 @@ export const createGroupExpenseSchema = z.object({
   paidByUserId: z.string().min(1, 'Payer is required'),
   category: z.string().trim().min(1).max(60).default('Other'),
   description: z.string().trim().max(400).optional(),
+  notes: z.string().trim().max(400).optional(),
   expenseDate: z.string().min(1, 'Expense date is required'),
   splitMethod: z.enum(SPLIT_METHODS),
   participants: z
@@ -49,6 +59,24 @@ export const createGroupExpenseSchema = z.object({
     )
     .min(1, 'At least one participant is required'),
   idempotencyKey: z.string().trim().max(100).optional(),
+});
+
+export const updateGroupExpenseSchema = createGroupExpenseSchema.partial();
+
+export const groupExpenseQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  category: z.string().trim().max(60).optional(),
+  paidBy: z.string().trim().optional(),
+  member: z.string().trim().optional(),
+  splitMethod: z.enum(SPLIT_METHODS).optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  minAmountMinor: z.coerce.number().int().min(0).optional(),
+  maxAmountMinor: z.coerce.number().int().min(0).optional(),
+  search: z.string().trim().max(100).optional(),
+  sortBy: z.enum(['expenseDate', 'totalAmountMinor', 'createdAt']).default('expenseDate'),
+  sortOrder: z.enum(['asc', 'desc']).default('desc'),
 });
 
 export const createSettlementSchema = z.object({

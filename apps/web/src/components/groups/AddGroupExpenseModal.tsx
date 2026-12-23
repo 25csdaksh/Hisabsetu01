@@ -1,0 +1,311 @@
+import { useMemo, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { X } from 'lucide-react';
+import { calculateGroupSplits, formatCurrency, toMinorUnits } from '@hisabsetu/calculations';
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  SPLIT_METHODS,
+  type CurrencyCode,
+  type SplitMethod,
+} from '@hisabsetu/constants';
+import type { GroupMemberDTO } from '@hisabsetu/shared';
+import { groupApi } from '@/services/groupApi';
+
+export function AddGroupExpenseModal({
+  groupId,
+  currency,
+  members,
+  currentUserId,
+  onClose,
+}: {
+  groupId: string;
+  currency: CurrencyCode;
+  members: GroupMemberDTO[];
+  currentUserId: string;
+  onClose: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const [title, setTitle] = useState('');
+  const [amountMajor, setAmountMajor] = useState('');
+  const [paidByUserId, setPaidByUserId] = useState(currentUserId || members[0]?.userId || '');
+  const [category, setCategory] = useState<string>(DEFAULT_EXPENSE_CATEGORIES[0].name);
+  const [expenseDate, setExpenseDate] = useState(new Date().toISOString().slice(0, 10));
+  const [splitMethod, setSplitMethod] = useState<SplitMethod>('equal');
+  const [selectedIds, setSelectedIds] = useState<string[]>(members.map((m) => m.userId));
+  const [customValues, setCustomValues] = useState<Record<string, string>>({});
+  const [notes, setNotes] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const amountMinor = useMemo(() => {
+    const n = Number(amountMajor);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    return toMinorUnits(n, currency);
+  }, [amountMajor, currency]);
+
+  const splitPreview = useMemo(() => {
+    if (amountMinor <= 0 || selectedIds.length === 0) {
+      return { splits: null, error: null as string | null };
+    }
+    try {
+      const participants = selectedIds.map((uid) => {
+        const raw = Number(customValues[uid] ?? 0);
+        if (splitMethod === 'exact') {
+          return { userId: uid, exactMinor: toMinorUnits(Number.isFinite(raw) ? raw : 0, currency) };
+        }
+        if (splitMethod === 'percentage') {
+          return { userId: uid, percentage: Number.isFinite(raw) ? raw : 0 };
+        }
+        if (splitMethod === 'shares') {
+          return { userId: uid, shares: Number.isFinite(raw) && raw > 0 ? raw : 1 };
+        }
+        return { userId: uid };
+      });
+      const splits = calculateGroupSplits(amountMinor, splitMethod, participants);
+      return { splits, error: null };
+    } catch (err) {
+      return { splits: null, error: err instanceof Error ? err.message : 'Invalid split' };
+    }
+  }, [amountMinor, selectedIds, splitMethod, customValues, currency]);
+
+  const mutation = useMutation({
+    mutationFn: async () => {
+      if (!title.trim()) throw new Error('Description is required');
+      if (amountMinor <= 0) throw new Error('Amount must be positive');
+      if (!splitPreview.splits) throw new Error(splitPreview.error ?? 'Invalid split configuration');
+
+      const participants = selectedIds.map((uid) => {
+        const raw = Number(customValues[uid] ?? 0);
+        if (splitMethod === 'exact') return { userId: uid, exactMinor: toMinorUnits(raw, currency) };
+        if (splitMethod === 'percentage') return { userId: uid, percentage: raw };
+        if (splitMethod === 'shares') return { userId: uid, shares: raw > 0 ? raw : 1 };
+        return { userId: uid };
+      });
+
+      return groupApi.createExpense(groupId, {
+        title: title.trim(),
+        totalAmountMinor: amountMinor,
+        paidByUserId,
+        category,
+        expenseDate,
+        splitMethod,
+        participants,
+        notes: notes.trim() || undefined,
+        idempotencyKey: `grp_exp_${crypto.randomUUID()}`,
+      });
+    },
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['group', groupId] }),
+        queryClient.invalidateQueries({ queryKey: ['groups'] }),
+      ]);
+      onClose();
+    },
+    onError: (err) => setErrorMsg(err instanceof Error ? err.message : 'Failed to create expense'),
+  });
+
+  const toggleParticipant = (uid: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-surface p-6 shadow-xl">
+        <div className="flex items-center justify-between">
+          <h2 className="font-heading text-xl font-bold text-ink">Add Group Expense</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1 text-ink-muted hover:bg-gray-100"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setErrorMsg(null);
+            mutation.mutate();
+          }}
+          className="mt-4 space-y-4"
+        >
+          {errorMsg && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {errorMsg}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-ink">Description</label>
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g., Dinner at restaurant"
+              className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+              required
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="block text-sm font-medium text-ink">Amount ({currency})</label>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                value={amountMajor}
+                onChange={(e) => setAmountMajor(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:border-primary"
+                required
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-ink">Paid By</label>
+              <select
+                value={paidByUserId}
+                onChange={(e) => setPaidByUserId(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+              >
+                {members.map((m) => (
+                  <option key={m.userId} value={m.userId}>
+                    {m.fullName}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-ink">Date</label>
+              <input
+                type="date"
+                value={expenseDate}
+                onChange={(e) => setExpenseDate(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-medium text-ink">Category</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+              >
+                {DEFAULT_EXPENSE_CATEGORIES.map((c) => (
+                  <option key={c.key} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-ink">Split Method</label>
+              <select
+                value={splitMethod}
+                onChange={(e) => setSplitMethod(e.target.value as SplitMethod)}
+                className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm capitalize"
+              >
+                {SPLIT_METHODS.map((sm) => (
+                  <option key={sm} value={sm}>
+                    {sm}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Participants & Live Split Preview */}
+          <div className="rounded-xl border border-gray-200 bg-background p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+              Participants & Split Preview
+            </p>
+            <div className="mt-2 space-y-2">
+              {members.map((m) => {
+                const checked = selectedIds.includes(m.userId);
+                const allocated = splitPreview.splits?.find((s) => s.userId === m.userId);
+                return (
+                  <div key={m.userId} className="flex items-center justify-between gap-2 text-sm">
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleParticipant(m.userId)}
+                        className="rounded border-gray-300 text-primary"
+                      />
+                      <span className="font-medium text-ink">{m.fullName}</span>
+                    </label>
+
+                    <div className="flex items-center gap-2">
+                      {checked && splitMethod !== 'equal' && (
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          placeholder={
+                            splitMethod === 'percentage'
+                              ? '%'
+                              : splitMethod === 'shares'
+                                ? 'Shares'
+                                : currency
+                          }
+                          value={customValues[m.userId] ?? ''}
+                          onChange={(e) =>
+                            setCustomValues((prev) => ({ ...prev, [m.userId]: e.target.value }))
+                          }
+                          className="w-24 rounded-lg border border-gray-300 bg-white px-2 py-1 text-right text-xs"
+                        />
+                      )}
+                      <span className="w-24 text-right font-heading text-xs font-bold text-primary">
+                        {checked && allocated
+                          ? formatCurrency(allocated.shareMinor, currency)
+                          : '—'}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            {splitPreview.error && (
+              <p className="mt-2 text-xs text-red-600">{splitPreview.error}</p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-ink">Notes (optional)</label>
+            <input
+              type="text"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-ink"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={mutation.isPending || Boolean(splitPreview.error) || !splitPreview.splits}
+              className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+            >
+              {mutation.isPending ? 'Saving...' : 'Save Group Expense'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

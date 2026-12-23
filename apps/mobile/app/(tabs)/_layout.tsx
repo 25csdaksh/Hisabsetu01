@@ -14,7 +14,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: 'Dashboard',
           tabBarIcon: ({ color }) => <Text style={{ color, fontWeight: '700' }}>⌂</Text>,
         }}
       />
@@ -23,6 +23,20 @@ export default function TabsLayout() {
         options={{
           title: 'Expenses',
           tabBarIcon: ({ color }) => <Text style={{ color, fontWeight: '700' }}>₹</Text>,
+        }}
+      />
+      <Tabs.Screen
+        name="groups"
+        options={{
+          title: 'Groups',
+          tabBarIcon: ({ color }) => <Text style={{ color, fontWeight: '700' }}>◈</Text>,
+        }}
+      />
+      <Tabs.Screen
+        name="reports"
+        options={{
+          title: 'Reports',
+          tabBarIcon: ({ color }) => <Text style={{ color, fontWeight: '700' }}>◫</Text>,
         }}
       />
       <Tabs.Screen
