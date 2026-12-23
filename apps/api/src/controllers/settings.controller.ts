@@ -1,4 +1,5 @@
 import type { Request, Response } from 'express';
+import { clearRefreshCookie } from './auth.controller.js';
 import { notificationService } from '../services/notification.service.js';
 import { settingsService } from '../services/settings.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -81,7 +82,7 @@ export const settingsController = {
       req.body,
       getRequestMeta(req)
     );
-    res.clearCookie('hs_refresh');
+    clearRefreshCookie(res);
     res.json({ success: true, data: result });
   }),
 
@@ -91,7 +92,7 @@ export const settingsController = {
       req.body,
       getRequestMeta(req)
     );
-    res.clearCookie('hs_refresh');
+    clearRefreshCookie(res);
     res.json({ success: true, data: result });
   }),
 };

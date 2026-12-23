@@ -5,7 +5,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { formatCurrency, toMinorUnits } from '@hisabsetu/calculations';
-import { DEFAULT_EXPENSE_CATEGORIES } from '@hisabsetu/constants';
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  SPLIT_METHODS,
+  type SplitMethod,
+} from '@hisabsetu/constants';
 import { useMobileAuth } from '@/context/AuthContext';
 import { mobileGroupApi } from '@/services/groupApi';
 
@@ -18,6 +22,8 @@ export default function MobileGroupDetailScreen() {
   const [showAddExpense, setShowAddExpense] = useState(false);
   const [title, setTitle] = useState('');
   const [amountMajor, setAmountMajor] = useState('');
+  const [splitMethod, setSplitMethod] = useState<SplitMethod>('equal');
+  const [splitValues, setSplitValues] = useState<Record<string, string>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [showInvite, setShowInvite] = useState(false);
@@ -56,14 +62,32 @@ export default function MobileGroupDetailScreen() {
       if (!title.trim() || !Number.isFinite(amt) || amt <= 0) {
         throw new Error('Enter valid title and amount');
       }
+      const totalAmountMinor = toMinorUnits(amt, group.currency);
+      const participants = group.members.map((m) => {
+        const raw = Number(splitValues[m.userId] ?? '');
+        if (splitMethod === 'exact') {
+          return {
+            userId: m.userId,
+            shareMinor: Number.isFinite(raw) && raw > 0 ? toMinorUnits(raw, group.currency) : 0,
+          };
+        }
+        if (splitMethod === 'percentage') {
+          return { userId: m.userId, percentage: Number.isFinite(raw) ? raw : 0 };
+        }
+        if (splitMethod === 'shares') {
+          return { userId: m.userId, shares: Number.isFinite(raw) && raw > 0 ? raw : 1 };
+        }
+        return { userId: m.userId };
+      });
+
       return mobileGroupApi.createExpense(groupId, {
         title: title.trim(),
-        totalAmountMinor: toMinorUnits(amt, group.currency),
+        totalAmountMinor,
         paidByUserId: user?.id ?? group.members[0]?.userId ?? '',
         category: DEFAULT_EXPENSE_CATEGORIES[0].name,
         expenseDate: new Date().toISOString().slice(0, 10),
-        splitMethod: 'equal',
-        participants: group.members.map((m) => ({ userId: m.userId })),
+        splitMethod,
+        participants,
       });
     },
     onSuccess: async () => {
@@ -71,6 +95,8 @@ export default function MobileGroupDetailScreen() {
       setShowAddExpense(false);
       setTitle('');
       setAmountMajor('');
+      setSplitMethod('equal');
+      setSplitValues({});
     },
     onError: (err) => setErrorMsg(err instanceof Error ? err.message : 'Failed to save'),
   });
@@ -215,7 +241,7 @@ export default function MobileGroupDetailScreen() {
           contentContainerStyle={styles.modal}
         >
           <Text variant="titleLarge" style={styles.modalTitle}>
-            Add Equal Split Expense
+            Add Group Expense
           </Text>
           {errorMsg && <HelperText type="error">{errorMsg}</HelperText>}
           <TextInput
@@ -233,6 +259,37 @@ export default function MobileGroupDetailScreen() {
             onChangeText={setAmountMajor}
             style={styles.input}
           />
+          <View style={styles.chipWrap}>
+            {SPLIT_METHODS.map((method) => (
+              <Chip
+                key={method}
+                selected={splitMethod === method}
+                onPress={() => setSplitMethod(method)}
+              >
+                {method.toUpperCase()}
+              </Chip>
+            ))}
+          </View>
+          {splitMethod !== 'equal' &&
+            group.members.map((m) => (
+              <TextInput
+                key={m.userId}
+                label={`${m.fullName} (${
+                  splitMethod === 'exact'
+                    ? group.currency
+                    : splitMethod === 'percentage'
+                      ? '%'
+                      : 'shares'
+                })`}
+                mode="outlined"
+                keyboardType="decimal-pad"
+                value={splitValues[m.userId] ?? ''}
+                onChangeText={(val) =>
+                  setSplitValues((prev) => ({ ...prev, [m.userId]: val }))
+                }
+                style={styles.input}
+              />
+            ))}
           <Button
             mode="contained"
             buttonColor="#065F46"
