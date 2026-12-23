@@ -14,9 +14,15 @@ import {
 import { authRoutes } from './routes/auth.routes.js';
 import { categoryRoutes, transactionRoutes } from './routes/categoryAndTransaction.routes.js';
 import { dashboardRoutes } from './routes/dashboard.routes.js';
+import {
+  deviceRoutes,
+  notificationPreferenceRoutes,
+  reminderRoutes,
+} from './routes/deviceAndReminder.routes.js';
 import { expenseRoutes } from './routes/expense.routes.js';
 import { groupRoutes } from './routes/group.routes.js';
 import { invitationRoutes } from './routes/invitation.routes.js';
+import { notificationRoutes } from './routes/notification.routes.js';
 import { receiptRoutes } from './routes/receipt.routes.js';
 import { reportRoutes } from './routes/report.routes.js';
 import { walletRoutes } from './routes/wallet.routes.js';
@@ -70,6 +76,10 @@ export function createApp() {
   app.use('/api/v1/receipts', receiptRoutes);
   app.use('/api/v1/attachments', attachmentRoutes);
   app.use('/api/v1/transactions', transactionAttachmentRoutes);
+  app.use('/api/v1/notifications', notificationRoutes);
+  app.use('/api/v1/devices', deviceRoutes);
+  app.use('/api/v1/reminders', reminderRoutes);
+  app.use('/api/v1/notification-preferences', notificationPreferenceRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

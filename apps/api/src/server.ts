@@ -1,6 +1,7 @@
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
+import { startReminderScheduler, stopReminderScheduler } from './jobs/reminderScheduler.js';
 import { createApp } from './app.js';
 
 async function bootstrap() {
@@ -17,10 +18,14 @@ async function bootstrap() {
   const app = createApp();
   const server = app.listen(env.API_PORT, () => {
     logger.info({ port: env.API_PORT, env: env.NODE_ENV }, 'HisabSetu API server listening');
+    if (env.NODE_ENV !== 'test') {
+      startReminderScheduler();
+    }
   });
 
   function shutdown(signal: string) {
     logger.info({ signal }, 'Shutting down API server');
+    stopReminderScheduler();
     server.close(async () => {
       await disconnectDatabase();
       process.exit(0);

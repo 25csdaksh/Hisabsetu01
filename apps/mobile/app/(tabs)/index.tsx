@@ -41,6 +41,9 @@ export default function MobileHomeScreen() {
               {overview?.timezone ?? 'Asia/Kolkata'}
             </Text>
           </View>
+          <Button mode="text" onPress={() => router.push('/notifications')} textColor="#065F46">
+            Alerts
+          </Button>
           <Button mode="text" onPress={() => void logout()} textColor="#065F46">
             Sign Out
           </Button>

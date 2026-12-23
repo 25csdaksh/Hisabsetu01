@@ -18,6 +18,7 @@ import {
 } from '../utils/errors.js';
 import { emailService } from './email.service.js';
 import { assertGroupAdmin, assertGroupIsActive } from './group.service.js';
+import { notificationService } from './notification.service.js';
 
 const INVITE_EXPIRY_HOURS = 72;
 
@@ -88,6 +89,19 @@ export const groupInvitationService = {
       inviteUrl,
       expiryHours: INVITE_EXPIRY_HOURS,
     });
+
+    if (inviteeUser) {
+      void notificationService
+        .notifyUser({
+          userId: inviteeUser._id.toString(),
+          type: 'group_invitation',
+          title: `Invitation to ${group.name}`,
+          message: `${inviter?.fullName ?? 'Someone'} invited you to join ${group.name}.`,
+          actionUrl: `/invitations/${rawToken}`,
+          idempotencyKey: `grp_inv_${invitation._id.toString()}`,
+        })
+        .catch(() => undefined);
+    }
 
     return {
       invitation: {

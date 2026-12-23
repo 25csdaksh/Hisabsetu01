@@ -43,6 +43,7 @@ import {
   verifyPassword,
 } from '../utils/jwt.js';
 import { emailService } from './email.service.js';
+import { notificationService } from './notification.service.js';
 
 const OTP_EXPIRY_MIN = 5;
 const MAX_OTP_ATTEMPTS = 5;
@@ -73,12 +74,20 @@ function toUserDTO(user: IUser, profile?: IUserProfile | null): UserDTO {
     dateFormat: profile?.dateFormat ?? 'DD/MM/YYYY',
     timeFormat: profile?.timeFormat ?? '12h',
     defaultWalletId: profile?.defaultWalletId?.toString(),
-    notificationPreferences: profile?.notificationPreferences ?? {
-      expenseAlerts: true,
-      groupAlerts: true,
-      settlementAlerts: true,
-      securityAlerts: true,
-      pushEnabled: true,
+    notificationPreferences: {
+      inAppEnabled: profile?.notificationPreferences?.inAppEnabled ?? true,
+      pushEnabled: profile?.notificationPreferences?.pushEnabled ?? true,
+      emailEnabled: profile?.notificationPreferences?.emailEnabled ?? true,
+      expenseAlerts: profile?.notificationPreferences?.expenseAlerts ?? true,
+      groupAlerts: profile?.notificationPreferences?.groupAlerts ?? true,
+      settlementAlerts: profile?.notificationPreferences?.settlementAlerts ?? true,
+      securityAlerts: profile?.notificationPreferences?.securityAlerts ?? true,
+      receiptAlerts: profile?.notificationPreferences?.receiptAlerts ?? true,
+      reminderAlerts: profile?.notificationPreferences?.reminderAlerts ?? true,
+      quietHoursStart: profile?.notificationPreferences?.quietHoursStart,
+      quietHoursEnd: profile?.notificationPreferences?.quietHoursEnd,
+      timezone: profile?.timezone ?? 'Asia/Kolkata',
+      notificationLanguage: profile?.notificationPreferences?.notificationLanguage ?? 'en',
     },
     createdAt: user.createdAt.toISOString(),
     updatedAt: user.updatedAt.toISOString(),
@@ -650,6 +659,17 @@ export const authService = {
       toEmail: user.email,
       fullName: user.fullName,
     });
+
+    void notificationService
+      .notifyUser({
+        userId: user._id.toString(),
+        type: 'security_alert',
+        title: 'Password Reset Completed',
+        message: 'Your password was reset and all active sessions were signed out.',
+        priority: 'high',
+        idempotencyKey: `pwd_reset_${record._id.toString()}`,
+      })
+      .catch(() => undefined);
 
     return { reset: true };
   },

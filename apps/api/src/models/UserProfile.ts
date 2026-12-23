@@ -21,11 +21,18 @@ export interface IUserProfile extends Document {
   timeFormat: '12h' | '24h';
   defaultWalletId?: mongoose.Types.ObjectId;
   notificationPreferences: {
+    inAppEnabled: boolean;
+    pushEnabled: boolean;
+    emailEnabled: boolean;
     expenseAlerts: boolean;
     groupAlerts: boolean;
     settlementAlerts: boolean;
     securityAlerts: boolean;
-    pushEnabled: boolean;
+    receiptAlerts: boolean;
+    reminderAlerts: boolean;
+    quietHoursStart?: string;
+    quietHoursEnd?: string;
+    notificationLanguage: LanguageCode;
   };
   expoPushTokens: string[];
   createdAt: Date;
@@ -49,11 +56,18 @@ const userProfileSchema = new Schema<IUserProfile>(
     timeFormat: { type: String, enum: ['12h', '24h'], default: '12h' },
     defaultWalletId: { type: Schema.Types.ObjectId, ref: 'Wallet' },
     notificationPreferences: {
+      inAppEnabled: { type: Boolean, default: true },
+      pushEnabled: { type: Boolean, default: true },
+      emailEnabled: { type: Boolean, default: true },
       expenseAlerts: { type: Boolean, default: true },
       groupAlerts: { type: Boolean, default: true },
       settlementAlerts: { type: Boolean, default: true },
       securityAlerts: { type: Boolean, default: true },
-      pushEnabled: { type: Boolean, default: true },
+      receiptAlerts: { type: Boolean, default: true },
+      reminderAlerts: { type: Boolean, default: true },
+      quietHoursStart: { type: String },
+      quietHoursEnd: { type: String },
+      notificationLanguage: { type: String, enum: SUPPORTED_LANGUAGES, default: 'en' },
     },
     expoPushTokens: { type: [String], default: [] },
   },

@@ -17,6 +17,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-notifications",
       ["expo-image-picker", { "photosPermission": "Allow HisabSetu to select receipt images.", "cameraPermission": "Allow HisabSetu to scan receipts with your camera." }]
     ],
     "experiments": {

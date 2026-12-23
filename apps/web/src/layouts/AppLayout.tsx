@@ -1,6 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeftRight,
   BarChart3,
+  Bell,
   Home,
   LogOut,
   Receipt,
@@ -11,6 +13,7 @@ import {
 } from 'lucide-react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { notificationApi } from '@/services/notificationApi';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: Home, end: true },
@@ -19,10 +22,17 @@ const navItems = [
   { to: '/receipt-scanner', label: 'Receipt Scanner', icon: ScanLine, end: false },
   { to: '/reports', label: 'Reports', icon: BarChart3, end: false },
   { to: '/wallets', label: 'Wallets', icon: Wallet, end: false },
+  { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
 ];
 
 export function AppLayout() {
   const { user, logout } = useAuth();
+  const unreadQuery = useQuery({
+    queryKey: ['notifications', 'unread-count'],
+    queryFn: () => notificationApi.unreadCount(),
+    staleTime: 60_000,
+  });
+  const unreadCount = unreadQuery.data?.count ?? 0;
 
   return (
     <div className="min-h-screen bg-background md:flex">
@@ -55,7 +65,12 @@ export function AppLayout() {
                 }
               >
                 <Icon className="h-4 w-4" />
-                {item.label}
+                <span className="flex-1">{item.label}</span>
+                {item.to === '/notifications' && unreadCount > 0 && (
+                  <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white">
+                    {unreadCount}
+                  </span>
+                )}
               </NavLink>
             );
           })}

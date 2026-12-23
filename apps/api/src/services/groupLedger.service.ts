@@ -28,6 +28,7 @@ import {
   NotFoundError,
 } from '../utils/errors.js';
 import { assertGroupAccess, assertGroupIsActive } from './group.service.js';
+import { notificationService } from './notification.service.js';
 
 function toExpenseDTO(
   e: IGroupExpense,
@@ -178,6 +179,21 @@ export const groupLedgerService = {
       entityId: created._id.toString(),
       after: { totalAmountMinor: created.totalAmountMinor, splitMethod: created.splitMethod },
     });
+
+    for (const p of input.participants) {
+      if (p.userId !== userId) {
+        void notificationService
+          .notifyUser({
+            userId: p.userId,
+            type: 'group_expense_added',
+            title: `New expense in ${group.name}`,
+            message: `${nameMap.get(userId) ?? 'A member'} added "${created.title}".`,
+            actionUrl: `/groups/${groupId}/expenses`,
+            idempotencyKey: `grp_exp_notif_${created._id.toString()}_${p.userId}`,
+          })
+          .catch(() => undefined);
+      }
+    }
 
     return toExpenseDTO(created, nameMap);
   },

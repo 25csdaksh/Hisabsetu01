@@ -5,6 +5,7 @@ import { AttachmentModel, ReceiptScanModel, type IReceiptScan } from '../models/
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
 import { validateUploadedFile } from '../utils/fileSecurity.js';
 import { expenseService } from './expense.service.js';
+import { notificationService } from './notification.service.js';
 import { ocrService, parseReceiptText } from './ocr.service.js';
 import { storageService } from './storage.service.js';
 
@@ -167,11 +168,34 @@ export const receiptService = {
       scan.fieldConfidences = parsed.fieldConfidences;
       await scan.save();
 
+      void notificationService
+        .notifyUser({
+          userId,
+          type: 'receipt_processed',
+          title: 'Receipt Ready for Review',
+          message: `Receipt "${scan.originalFileMetadata.originalName}" has been processed.`,
+          actionUrl: '/receipt-scanner',
+          idempotencyKey: `rec_proc_${scan._id.toString()}`,
+        })
+        .catch(() => undefined);
+
       return toReceiptDTO(scan);
     } catch (err) {
       scan.status = 'failed';
       scan.processingError = err instanceof Error ? err.message : 'OCR processing failed';
       await scan.save();
+
+      void notificationService
+        .notifyUser({
+          userId,
+          type: 'receipt_failed',
+          title: 'Receipt Processing Failed',
+          message: `Could not process "${scan.originalFileMetadata.originalName}". Please enter details manually.`,
+          actionUrl: '/receipt-scanner',
+          idempotencyKey: `rec_fail_${scan._id.toString()}`,
+        })
+        .catch(() => undefined);
+
       return toReceiptDTO(scan);
     }
   },

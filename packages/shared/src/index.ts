@@ -3,9 +3,11 @@ import type {
   ExportFormat,
   GroupCategory,
   LanguageCode,
+  NotificationChannel,
   NotificationType,
   OcrLanguage,
   PaymentMethod,
+  ReminderType,
   SplitMethod,
   ThemePreference,
   WalletType,
@@ -41,11 +43,19 @@ export interface PaginatedResponse<T> {
 }
 
 export interface UserNotificationPreferences {
+  inAppEnabled: boolean;
+  pushEnabled: boolean;
+  emailEnabled: boolean;
   expenseAlerts: boolean;
   groupAlerts: boolean;
   settlementAlerts: boolean;
   securityAlerts: boolean;
-  pushEnabled: boolean;
+  receiptAlerts: boolean;
+  reminderAlerts: boolean;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
+  timezone: string;
+  notificationLanguage: LanguageCode;
 }
 
 export interface UserDTO {
@@ -321,8 +331,38 @@ export interface NotificationDTO {
   title: string;
   message: string;
   isRead: boolean;
+  actionUrl?: string;
+  priority: 'low' | 'normal' | 'high';
+  channel: NotificationChannel;
   metadata?: Record<string, unknown>;
+  readAt?: string;
   createdAt: string;
+}
+
+export interface DeviceTokenDTO {
+  id: string;
+  userId: string;
+  token: string;
+  platform: 'ios' | 'android' | 'web';
+  deviceId?: string;
+  status: 'active' | 'invalid' | 'revoked';
+  lastUsedAt: string;
+  createdAt: string;
+}
+
+export interface ReminderDTO {
+  id: string;
+  userId: string;
+  title: string;
+  description?: string;
+  reminderType: ReminderType;
+  scheduledAt: string;
+  timezone: string;
+  channels: NotificationChannel[];
+  status: 'scheduled' | 'processing' | 'completed' | 'cancelled' | 'failed';
+  lastTriggeredAt?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ExportJobDTO {

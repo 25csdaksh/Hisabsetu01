@@ -121,13 +121,28 @@ export const NOTIFICATION_TYPES = [
   'group_invitation',
   'group_expense_added',
   'group_settlement_recorded',
+  'group_settlement_reversed',
+  'group_member_updated',
   'settlement_request',
   'receipt_processed',
+  'receipt_failed',
+  'reminder_due',
   'security_alert',
   'account_notice',
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+export const REMINDER_TYPES = [
+  'personal',
+  'expense_entry',
+  'group_settlement',
+  'custom',
+] as const;
+export type ReminderType = (typeof REMINDER_TYPES)[number];
+
+export const NOTIFICATION_CHANNELS = ['in_app', 'push', 'email'] as const;
+export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 
 export const OTP_EXPIRY_MINUTES = 10;
 export const OTP_RESEND_COOLDOWN_SECONDS = 60;
