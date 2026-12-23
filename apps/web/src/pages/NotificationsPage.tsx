@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Check, CheckCheck, Clock, Plus, Trash2, X } from 'lucide-react';
 import {
@@ -96,7 +96,7 @@ export function NotificationsPage() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-gray-200 bg-surface p-1 text-xs">
+        <div className="inline-flex rounded-xl border border-border bg-surface p-1 text-xs">
           {(['notifications', 'reminders', 'preferences'] as const).map((t) => (
             <button
               key={t}
@@ -114,7 +114,7 @@ export function NotificationsPage() {
 
       {tab === 'notifications' && (
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-900/10 bg-surface p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card">
             <div className="flex flex-wrap items-center gap-3">
               <label className="inline-flex items-center gap-2 text-sm text-ink">
                 <input
@@ -124,7 +124,7 @@ export function NotificationsPage() {
                     setUnreadOnly(e.target.checked);
                     setPage(1);
                   }}
-                  className="rounded border-gray-300 text-primary"
+                  className="rounded border-border text-primary"
                 />
                 Unread only
               </label>
@@ -135,7 +135,7 @@ export function NotificationsPage() {
                   setTypeFilter(e.target.value);
                   setPage(1);
                 }}
-                className="rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-sm"
+                className="rounded-xl border border-border bg-surface px-3 py-1.5 text-sm"
               >
                 <option value="">All Types</option>
                 {NOTIFICATION_TYPES.map((nt) => (
@@ -158,18 +158,18 @@ export function NotificationsPage() {
               <button
                 type="button"
                 onClick={() => void notificationApi.clearRead().then(invalidateNotifs)}
-                className="rounded-xl border border-gray-300 px-3 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink"
+                className="rounded-xl border border-border px-3 py-1.5 text-xs font-semibold text-ink-muted hover:text-ink"
               >
                 Clear Read
               </button>
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-emerald-900/10 bg-surface shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
             {notificationsQuery.isLoading ? (
               <div className="space-y-2 p-6">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-12 animate-pulse rounded-xl bg-gray-100" />
+                  <div key={i} className="h-12 animate-pulse rounded-xl bg-surface-muted" />
                 ))}
               </div>
             ) : items.length === 0 ? (
@@ -192,7 +192,7 @@ export function NotificationsPage() {
                       <div className="flex items-center gap-2">
                         {!n.isRead && <span className="h-2 w-2 rounded-full bg-primary" />}
                         <p className="text-sm font-semibold text-ink">{n.title}</p>
-                        <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-ink-muted">
+                        <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-ink-muted">
                           {n.type.replace(/_/g, ' ')}
                         </span>
                       </div>
@@ -229,7 +229,7 @@ export function NotificationsPage() {
             )}
 
             {pagination && pagination.totalPages > 1 && (
-              <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-xs">
+              <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs">
                 <span>
                   Page {pagination.page} of {pagination.totalPages}
                 </span>
@@ -273,7 +273,7 @@ export function NotificationsPage() {
             </button>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-emerald-900/10 bg-surface shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
             {(remindersQuery.data?.reminders ?? []).length === 0 ? (
               <div className="p-10 text-center">
                 <Clock className="mx-auto h-8 w-8 text-primary" />
@@ -312,7 +312,7 @@ export function NotificationsPage() {
                                 .cancelReminder(r.id)
                                 .then(() => queryClient.invalidateQueries({ queryKey: ['reminders'] }))
                             }
-                            className="rounded-lg border border-gray-300 px-2.5 py-1 text-xs font-semibold text-ink-muted"
+                            className="rounded-lg border border-border px-2.5 py-1 text-xs font-semibold text-ink-muted"
                           >
                             Cancel
                           </button>
@@ -339,7 +339,7 @@ export function NotificationsPage() {
       )}
 
       {tab === 'preferences' && prefsQuery.data?.preferences && (
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-6 shadow-card">
           <h2 className="font-heading text-lg font-bold text-ink">Notification Preferences</h2>
           <div className="mt-4 space-y-3 text-sm">
             {(
@@ -359,7 +359,7 @@ export function NotificationsPage() {
                   type="checkbox"
                   checked={Boolean(prefsQuery.data.preferences[key])}
                   onChange={(e) => prefsMutation.mutate({ [key]: e.target.checked })}
-                  className="h-4 w-4 rounded border-gray-300 text-primary"
+                  className="h-4 w-4 rounded border-border text-primary"
                 />
               </label>
             ))}
@@ -402,7 +402,7 @@ export function NotificationsPage() {
                   value={remTitle}
                   onChange={(e) => setRemTitle(e.target.value)}
                   placeholder="e.g., Log electricity bill"
-                  className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm"
                   required
                 />
               </div>
@@ -411,7 +411,7 @@ export function NotificationsPage() {
                 <select
                   value={remType}
                   onChange={(e) => setRemType(e.target.value as ReminderType)}
-                  className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm capitalize"
+                  className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm capitalize"
                 >
                   {REMINDER_TYPES.map((rt) => (
                     <option key={rt} value={rt}>
@@ -426,7 +426,7 @@ export function NotificationsPage() {
                   type="datetime-local"
                   value={remDate}
                   onChange={(e) => setRemDate(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm"
                   required
                 />
               </div>
@@ -436,7 +436,7 @@ export function NotificationsPage() {
                   type="text"
                   value={remDesc}
                   onChange={(e) => setRemDesc(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm"
                 />
               </div>
               <button

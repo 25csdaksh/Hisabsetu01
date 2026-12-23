@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from 'react';
+﻿import { useState, type ChangeEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CheckCircle2,
@@ -164,7 +164,7 @@ export function DataManagementPage() {
             void exportsQuery.refetch();
             void backupsQuery.refetch();
           }}
-          className="inline-flex items-center gap-2 rounded-xl border border-emerald-900/15 bg-surface px-3.5 py-2 text-sm font-medium text-ink hover:bg-emerald-50"
+          className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2 text-sm font-medium text-ink hover:bg-emerald-50"
         >
           <RefreshCw className="h-4 w-4" />
           Refresh
@@ -185,7 +185,7 @@ export function DataManagementPage() {
       )}
 
       {/* Export Section */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <FileSpreadsheet className="h-5 w-5 text-primary" />
           <h2 className="font-heading text-lg font-semibold text-ink">Export Financial Data</h2>
@@ -201,7 +201,7 @@ export function DataManagementPage() {
             <select
               value={exportType}
               onChange={(e) => setExportType(e.target.value as ExportType)}
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             >
               {EXPORT_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -216,7 +216,7 @@ export function DataManagementPage() {
             <select
               value={format}
               onChange={(e) => setFormat(e.target.value as ExportFormat)}
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             >
               {EXPORT_FORMATS.map((f) => (
                 <option key={f} value={f}>
@@ -232,7 +232,7 @@ export function DataManagementPage() {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
           </div>
 
@@ -242,7 +242,7 @@ export function DataManagementPage() {
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
           </div>
         </div>
@@ -252,7 +252,7 @@ export function DataManagementPage() {
             type="button"
             disabled={createExportMutation.isPending}
             onClick={() => createExportMutation.mutate()}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
             {createExportMutation.isPending ? 'Preparing Export...' : 'Generate Export'}
@@ -261,7 +261,7 @@ export function DataManagementPage() {
 
         <div className="mt-6">
           <h3 className="text-sm font-semibold text-ink">Recent Exports</h3>
-          <div className="mt-2 divide-y divide-emerald-900/10 rounded-xl border border-emerald-900/10">
+          <div className="mt-2 divide-y divide-emerald-900/10 rounded-xl border border-border">
             {(exportsQuery.data?.items ?? []).length === 0 ? (
               <p className="p-4 text-sm text-ink-muted">No exports created yet.</p>
             ) : (
@@ -309,7 +309,7 @@ export function DataManagementPage() {
       </section>
 
       {/* Backup Section */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2.5">
@@ -327,14 +327,14 @@ export function DataManagementPage() {
             type="button"
             disabled={createBackupMutation.isPending}
             onClick={() => createBackupMutation.mutate()}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
           >
             <ShieldCheck className="h-4 w-4" />
             {createBackupMutation.isPending ? 'Creating Backup...' : 'Create Full Backup'}
           </button>
         </div>
 
-        <div className="mt-4 divide-y divide-emerald-900/10 rounded-xl border border-emerald-900/10">
+        <div className="mt-4 divide-y divide-emerald-900/10 rounded-xl border border-border">
           {(backupsQuery.data?.items ?? []).length === 0 ? (
             <p className="p-4 text-sm text-ink-muted">No backups created yet.</p>
           ) : (
@@ -356,7 +356,7 @@ export function DataManagementPage() {
                   <button
                     type="button"
                     onClick={() => verifyBackupMutation.mutate(b.id)}
-                    className="rounded-lg border border-emerald-900/15 px-3 py-1.5 text-xs font-medium text-ink hover:bg-emerald-50"
+                    className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-ink hover:bg-emerald-50"
                   >
                     Verify
                   </button>
@@ -384,7 +384,7 @@ export function DataManagementPage() {
       </section>
 
       {/* Safe Restore Section */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <Upload className="h-5 w-5 text-primary" />
           <h2 className="font-heading text-lg font-semibold text-ink">Safe Restore from Backup</h2>
@@ -433,7 +433,7 @@ export function DataManagementPage() {
               type="button"
               disabled={!confirmChecked || confirmRestoreMutation.isPending}
               onClick={() => confirmRestoreMutation.mutate(restoreJson)}
-              className="mt-3 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
+              className="mt-3 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
             >
               {confirmRestoreMutation.isPending ? 'Restoring...' : 'Confirm Restore'}
             </button>

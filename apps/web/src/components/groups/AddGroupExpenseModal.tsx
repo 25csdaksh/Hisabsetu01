@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+﻿import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { calculateGroupSplits, formatCurrency, toMinorUnits } from '@hisabsetu/calculations';
@@ -117,7 +117,7 @@ export function AddGroupExpenseModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-ink-muted hover:bg-gray-100"
+            className="rounded-lg p-1 text-ink-muted hover:bg-surface-muted"
           >
             <X className="h-5 w-5" />
           </button>
@@ -144,7 +144,7 @@ export function AddGroupExpenseModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Dinner at restaurant"
-              className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+              className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
               required
             />
           </div>
@@ -158,7 +158,7 @@ export function AddGroupExpenseModal({
                 min="0.01"
                 value={amountMajor}
                 onChange={(e) => setAmountMajor(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:border-primary"
+                className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm outline-none focus:border-primary"
                 required
               />
             </div>
@@ -168,7 +168,7 @@ export function AddGroupExpenseModal({
               <select
                 value={paidByUserId}
                 onChange={(e) => setPaidByUserId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm"
               >
                 {members.map((m) => (
                   <option key={m.userId} value={m.userId}>
@@ -184,7 +184,7 @@ export function AddGroupExpenseModal({
                 type="date"
                 value={expenseDate}
                 onChange={(e) => setExpenseDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm"
                 required
               />
             </div>
@@ -196,7 +196,7 @@ export function AddGroupExpenseModal({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm"
               >
                 {DEFAULT_EXPENSE_CATEGORIES.map((c) => (
                   <option key={c.key} value={c.name}>
@@ -211,7 +211,7 @@ export function AddGroupExpenseModal({
               <select
                 value={splitMethod}
                 onChange={(e) => setSplitMethod(e.target.value as SplitMethod)}
-                className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm capitalize"
+                className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm capitalize"
               >
                 {SPLIT_METHODS.map((sm) => (
                   <option key={sm} value={sm}>
@@ -223,7 +223,7 @@ export function AddGroupExpenseModal({
           </div>
 
           {/* Participants & Live Split Preview */}
-          <div className="rounded-xl border border-gray-200 bg-background p-4">
+          <div className="rounded-xl border border-border bg-background p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
               Participants & Split Preview
             </p>
@@ -238,7 +238,7 @@ export function AddGroupExpenseModal({
                         type="checkbox"
                         checked={checked}
                         onChange={() => toggleParticipant(m.userId)}
-                        className="rounded border-gray-300 text-primary"
+                        className="rounded border-border text-primary"
                       />
                       <span className="font-medium text-ink">{m.fullName}</span>
                     </label>
@@ -260,7 +260,7 @@ export function AddGroupExpenseModal({
                           onChange={(e) =>
                             setCustomValues((prev) => ({ ...prev, [m.userId]: e.target.value }))
                           }
-                          className="w-24 rounded-lg border border-gray-300 bg-white px-2 py-1 text-right text-xs"
+                          className="w-24 rounded-lg border border-border bg-surface px-2 py-1 text-right text-xs"
                         />
                       )}
                       <span className="w-24 text-right font-heading text-xs font-bold text-primary">
@@ -284,7 +284,7 @@ export function AddGroupExpenseModal({
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"
+              className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm"
             />
           </div>
 
@@ -292,7 +292,7 @@ export function AddGroupExpenseModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-ink"
+              className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-ink"
             >
               Cancel
             </button>

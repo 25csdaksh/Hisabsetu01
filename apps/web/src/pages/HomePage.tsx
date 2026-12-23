@@ -23,7 +23,7 @@ import type { DatePreset, TrendGranularity } from '@hisabsetu/validation';
 import { useAuth } from '@/context/AuthContext';
 import { dashboardApi } from '@/services/dashboardApi';
 
-const CHART_COLORS = ['#065F46', '#059669', '#10B981', '#0D9488', '#D97706', '#2563EB', '#6B7280'];
+const CHART_COLORS = ['#123D32', '#246B50', '#16834A', '#52B788', '#D99A32', '#D84C4C', '#718078'];
 
 function CurrencyTotals({
   items,
@@ -33,10 +33,10 @@ function CurrencyTotals({
   fallbackCurrency: CurrencyCode;
 }) {
   if (!items || items.length === 0) {
-    return <span>{formatCurrency(0, fallbackCurrency)}</span>;
+    return <span className="tabular-nums">{formatCurrency(0, fallbackCurrency)}</span>;
   }
   return (
-    <div className="space-y-0.5">
+    <div className="space-y-0.5 tabular-nums">
       {items.map((item) => (
         <div key={item.currency}>{formatCurrency(item.amountMinor, item.currency)}</div>
       ))}
@@ -150,7 +150,7 @@ export function HomePage() {
           <select
             value={preset}
             onChange={(e) => setPreset(e.target.value as DatePreset)}
-            className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-ink outline-none focus:border-primary"
+            className="rounded-xl border border-border bg-surface px-3 py-2 text-sm font-medium text-ink outline-none focus:border-primary"
           >
             <option value="today">Today</option>
             <option value="this_week">This Week</option>
@@ -166,13 +166,13 @@ export function HomePage() {
                 type="date"
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="rounded-xl border border-gray-300 bg-white px-2.5 py-1.5 text-xs"
+                className="rounded-xl border border-border bg-surface px-2.5 py-1.5 text-xs"
               />
               <input
                 type="date"
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="rounded-xl border border-gray-300 bg-white px-2.5 py-1.5 text-xs"
+                className="rounded-xl border border-border bg-surface px-2.5 py-1.5 text-xs"
               />
             </div>
           )}
@@ -180,7 +180,7 @@ export function HomePage() {
           <button
             type="button"
             onClick={handleRefresh}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-ink hover:bg-gray-50"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-muted"
           >
             <RefreshCw className={`h-4 w-4 ${overviewQuery.isFetching ? 'animate-spin' : ''}`} />
             Refresh
@@ -190,7 +190,7 @@ export function HomePage() {
 
       {/* Section 2: Financial Overview Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl bg-primary p-5 text-white shadow-sm">
+        <div className="rounded-2xl bg-primary p-5 text-white shadow-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-emerald-100">
               Total Wallet Balance
@@ -208,7 +208,7 @@ export function HomePage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
             Today&apos;s Expenses
           </p>
@@ -223,7 +223,7 @@ export function HomePage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
             This Month&apos;s Expenses
           </p>
@@ -246,7 +246,7 @@ export function HomePage() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
             This Year&apos;s Expenses
           </p>
@@ -268,10 +268,10 @@ export function HomePage() {
 
       {/* Section 3 & 4: Expense Trend + Category Donut */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm lg:col-span-2">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card lg:col-span-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-heading text-lg font-bold text-ink">Expense Trend</h2>
-            <div className="inline-flex rounded-xl border border-gray-200 p-0.5 text-xs">
+            <div className="inline-flex rounded-xl border border-border p-0.5 text-xs">
               {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((g) => (
                 <button
                   key={g}
@@ -312,7 +312,7 @@ export function HomePage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <h2 className="font-heading text-lg font-bold text-ink">Category Analysis</h2>
           {categoryData.length === 0 ? (
             <div className="flex h-64 items-center justify-center text-sm text-ink-muted">
@@ -369,7 +369,7 @@ export function HomePage() {
 
       {/* Section 5 & 6: Wallet Overview + Payment Analysis */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <div className="flex items-center justify-between">
             <h2 className="font-heading text-lg font-bold text-ink">Wallet Overview</h2>
             <Link to="/wallets" className="text-xs font-semibold text-primary hover:underline">
@@ -403,7 +403,7 @@ export function HomePage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <h2 className="font-heading text-lg font-bold text-ink">Payment Method Breakdown</h2>
           <div className="mt-4 h-56">
             {paymentData.length === 0 ? (
@@ -427,7 +427,7 @@ export function HomePage() {
 
       {/* Section 7 & 8: Recent Activity + Spending Insights */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm lg:col-span-2">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card lg:col-span-2">
           <div className="flex items-center justify-between">
             <h2 className="font-heading text-lg font-bold text-ink">Recent Activity</h2>
             <Link to="/expenses" className="text-xs font-semibold text-primary hover:underline">
@@ -458,7 +458,7 @@ export function HomePage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <h2 className="font-heading text-lg font-bold text-ink">Spending Insights</h2>
           <ul className="mt-3 space-y-2.5 text-sm text-ink-muted">
             {(overview?.insights ?? []).length === 0 ? (

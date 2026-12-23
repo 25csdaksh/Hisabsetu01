@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { fromMinorUnits, toMinorUnits } from '@hisabsetu/calculations';
@@ -112,7 +112,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-ink-muted hover:bg-gray-100 hover:text-ink"
+            className="rounded-lg p-1 text-ink-muted hover:bg-surface-muted hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
@@ -139,7 +139,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., Grocery Shopping"
-              className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+              className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
               required
             />
           </div>
@@ -154,7 +154,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
                 value={amountMajor}
                 onChange={(e) => setAmountMajor(e.target.value)}
                 placeholder="0.00"
-                className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+                className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
                 required
               />
             </div>
@@ -165,7 +165,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
                 type="date"
                 value={transactionDate}
                 onChange={(e) => setTransactionDate(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+                className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
                 required
               />
             </div>
@@ -177,7 +177,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
               <select
                 value={walletId}
                 onChange={(e) => setWalletId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+                className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
                 required
               >
                 <option value="" disabled>
@@ -196,7 +196,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+                className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
               >
                 {PAYMENT_METHODS.map((pm) => (
                   <option key={pm} value={pm}>
@@ -213,7 +213,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+                className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
               >
                 {DEFAULT_EXPENSE_CATEGORIES.map((c) => (
                   <option key={c.key} value={c.name}>
@@ -230,7 +230,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
                 value={subcategory}
                 onChange={(e) => setSubcategory(e.target.value)}
                 placeholder="e.g., Vegetables"
-                className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+                className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -242,7 +242,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Short summary"
-              className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+              className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
             />
           </div>
 
@@ -253,7 +253,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+                className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
               />
             </div>
             <div>
@@ -263,7 +263,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
                 value={tagsInput}
                 onChange={(e) => setTagsInput(e.target.value)}
                 placeholder="home, weekly"
-                className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+                className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -272,7 +272,7 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-ink hover:bg-gray-50"
+              className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-muted"
             >
               Cancel
             </button>

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
 import { ShieldCheck } from 'lucide-react';
 
 export function AuthLayout({
@@ -12,7 +12,7 @@ export function AuthLayout({
 }) {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-emerald-900/10 bg-surface p-8 shadow-sm">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 shadow-card">
         <div className="flex items-center gap-2.5">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-white">
             <ShieldCheck className="h-5 w-5" />

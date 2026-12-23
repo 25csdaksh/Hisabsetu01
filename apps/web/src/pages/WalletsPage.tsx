@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, ArrowLeftRight, Edit2, Plus, RotateCcw, Star, Trash2, X } from 'lucide-react';
 import { formatCurrency, toMinorUnits } from '@hisabsetu/calculations';
@@ -143,7 +143,7 @@ export function WalletsPage() {
       </div>
 
       {/* Total Balance Card */}
-      <div className="rounded-2xl border border-emerald-900/10 bg-primary p-6 text-white shadow-sm">
+      <div className="rounded-2xl border border-border bg-primary p-6 text-white shadow-card">
         <p className="text-xs font-medium uppercase tracking-wider text-emerald-100">
           Total Active Wallet Balance
         </p>
@@ -158,7 +158,7 @@ export function WalletsPage() {
             type="checkbox"
             checked={includeArchived}
             onChange={(e) => setIncludeArchived(e.target.checked)}
-            className="rounded border-gray-300 text-primary focus:ring-primary"
+            className="rounded border-border text-primary focus:ring-primary"
           />
           Show archived wallets
         </label>
@@ -179,7 +179,7 @@ export function WalletsPage() {
           ))}
         </div>
       ) : wallets.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-surface p-10 text-center">
+        <div className="rounded-2xl border border-dashed border-border bg-surface p-10 text-center">
           <p className="font-heading text-lg font-semibold text-ink">No wallets yet</p>
           <p className="mt-1 text-sm text-ink-muted">
             Create your first Cash, Bank, or UPI wallet to start tracking expenses.
@@ -190,8 +190,8 @@ export function WalletsPage() {
           {wallets.map((w) => (
             <div
               key={w.id}
-              className={`rounded-2xl border bg-surface p-5 shadow-sm ${
-                w.isArchived ? 'border-gray-200 opacity-70' : 'border-emerald-900/10'
+              className={`rounded-2xl border bg-surface p-5 shadow-card ${
+                w.isArchived ? 'border-border opacity-70' : 'border-border'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
@@ -223,7 +223,7 @@ export function WalletsPage() {
                     <button
                       type="button"
                       onClick={() => openEdit(w)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium text-ink hover:bg-gray-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface-muted"
                     >
                       <Edit2 className="h-3 w-3" />
                       Edit
@@ -232,7 +232,7 @@ export function WalletsPage() {
                       <button
                         type="button"
                         onClick={() => actionMutation.mutate({ type: 'default', id: w.id })}
-                        className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium text-ink hover:bg-gray-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface-muted"
                       >
                         <Star className="h-3 w-3" />
                         Set Default
@@ -241,7 +241,7 @@ export function WalletsPage() {
                     <button
                       type="button"
                       onClick={() => actionMutation.mutate({ type: 'archive', id: w.id })}
-                      className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-gray-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium text-ink-muted hover:bg-surface-muted"
                     >
                       <Archive className="h-3 w-3" />
                       Archive
@@ -279,7 +279,7 @@ export function WalletsPage() {
       )}
 
       {/* Recent Transfers */}
-      <div className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+      <div className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <h2 className="font-heading text-lg font-bold text-ink">Recent Wallet Transfers</h2>
         {transfersQuery.data?.items.length ? (
           <div className="mt-4 divide-y divide-gray-100">
@@ -316,7 +316,7 @@ export function WalletsPage() {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="rounded-lg p-1 text-ink-muted hover:bg-gray-100"
+                className="rounded-lg p-1 text-ink-muted hover:bg-surface-muted"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -343,7 +343,7 @@ export function WalletsPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., HDFC Bank"
-                  className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+                  className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
                   required
                 />
               </div>
@@ -354,7 +354,7 @@ export function WalletsPage() {
                   <select
                     value={type}
                     onChange={(e) => setType(e.target.value as WalletType)}
-                    className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+                    className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
                   >
                     {WALLET_TYPES.map((wt) => (
                       <option key={wt} value={wt}>
@@ -370,7 +370,7 @@ export function WalletsPage() {
                     <select
                       value={currency}
                       onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                      className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+                      className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
                     >
                       {Object.keys(SUPPORTED_CURRENCIES).map((c) => (
                         <option key={c} value={c}>
@@ -391,7 +391,7 @@ export function WalletsPage() {
                     min="0"
                     value={openingMajor}
                     onChange={(e) => setOpeningMajor(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+                    className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
                     required
                   />
                 </div>
@@ -403,7 +403,7 @@ export function WalletsPage() {
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+                  className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
                 />
               </div>
 
@@ -411,7 +411,7 @@ export function WalletsPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-ink"
+                  className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-ink"
                 >
                   Cancel
                 </button>

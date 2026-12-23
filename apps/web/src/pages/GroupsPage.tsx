@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus, Users, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -78,7 +78,7 @@ export function GroupsPage() {
           type="checkbox"
           checked={includeArchived}
           onChange={(e) => setIncludeArchived(e.target.checked)}
-          className="rounded border-gray-300 text-primary"
+          className="rounded border-border text-primary"
         />
         Show archived groups
       </label>
@@ -90,7 +90,7 @@ export function GroupsPage() {
           ))}
         </div>
       ) : groups.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-300 bg-surface p-12 text-center">
+        <div className="rounded-2xl border border-dashed border-border bg-surface p-12 text-center">
           <Users className="mx-auto h-8 w-8 text-primary" />
           <p className="mt-3 font-heading text-lg font-semibold text-ink">No groups yet</p>
           <p className="mt-1 text-sm text-ink-muted">
@@ -105,8 +105,8 @@ export function GroupsPage() {
               <Link
                 key={g.id}
                 to={`/groups/${g.id}`}
-                className={`block rounded-2xl border bg-surface p-5 shadow-sm transition-shadow hover:shadow-md ${
-                  g.status === 'archived' ? 'border-gray-200 opacity-70' : 'border-emerald-900/10'
+                className={`block rounded-2xl border bg-surface p-5 shadow-card transition-shadow hover:shadow-md ${
+                  g.status === 'archived' ? 'border-border opacity-70' : 'border-border'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -151,7 +151,7 @@ export function GroupsPage() {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="rounded-lg p-1 text-ink-muted hover:bg-gray-100"
+                className="rounded-lg p-1 text-ink-muted hover:bg-surface-muted"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -178,7 +178,7 @@ export function GroupsPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g., Goa Trip 2026"
-                  className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+                  className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
                   required
                 />
               </div>
@@ -189,7 +189,7 @@ export function GroupsPage() {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as GroupCategory)}
-                    className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm"
                   >
                     {GROUP_CATEGORIES.map((c) => (
                       <option key={c} value={c}>
@@ -204,7 +204,7 @@ export function GroupsPage() {
                   <select
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                    className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm"
                   >
                     {Object.keys(SUPPORTED_CURRENCIES).map((c) => (
                       <option key={c} value={c}>
@@ -221,7 +221,7 @@ export function GroupsPage() {
                   type="text"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm"
                 />
               </div>
 
@@ -229,7 +229,7 @@ export function GroupsPage() {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-ink"
+                  className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-ink"
                 >
                   Cancel
                 </button>

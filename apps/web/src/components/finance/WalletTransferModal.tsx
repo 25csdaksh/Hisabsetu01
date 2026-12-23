@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { formatCurrency, toMinorUnits } from '@hisabsetu/calculations';
@@ -65,7 +65,7 @@ export function WalletTransferModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-ink-muted hover:bg-gray-100 hover:text-ink"
+            className="rounded-lg p-1 text-ink-muted hover:bg-surface-muted hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>
@@ -90,7 +90,7 @@ export function WalletTransferModal({
             <select
               value={fromWalletId}
               onChange={(e) => setFromWalletId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+              className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
             >
               {activeWallets.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -105,7 +105,7 @@ export function WalletTransferModal({
             <select
               value={toWalletId}
               onChange={(e) => setToWalletId(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+              className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
             >
               {activeWallets.map((w) => (
                 <option key={w.id} value={w.id}>
@@ -124,7 +124,7 @@ export function WalletTransferModal({
               value={amountMajor}
               onChange={(e) => setAmountMajor(e.target.value)}
               placeholder="0.00"
-              className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+              className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
               required
             />
           </div>
@@ -136,7 +136,7 @@ export function WalletTransferModal({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g., ATM withdrawal"
-              className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm outline-none focus:border-primary"
+              className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
             />
           </div>
 
@@ -158,7 +158,7 @@ export function WalletTransferModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-ink hover:bg-gray-50"
+              className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-muted"
             >
               Cancel
             </button>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Edit2, Plus, Search, Trash2 } from 'lucide-react';
 import { formatCurrency } from '@hisabsetu/calculations';
@@ -96,7 +96,7 @@ export function ExpensesPage() {
       </div>
 
       {/* Filters */}
-      <div className="grid gap-3 rounded-2xl border border-emerald-900/10 bg-surface p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card sm:grid-cols-2 lg:grid-cols-5">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
           <input
@@ -104,7 +104,7 @@ export function ExpensesPage() {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search expenses..."
-            className="w-full rounded-xl border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-primary"
+            className="w-full rounded-xl border border-border py-2 pl-9 pr-3 text-sm outline-none focus:border-primary"
           />
         </div>
 
@@ -114,7 +114,7 @@ export function ExpensesPage() {
             setCategory(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+          className="rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
         >
           <option value="">All Categories</option>
           {DEFAULT_EXPENSE_CATEGORIES.map((c) => (
@@ -130,7 +130,7 @@ export function ExpensesPage() {
             setWalletId(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+          className="rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
         >
           <option value="">All Wallets</option>
           {wallets.map((w) => (
@@ -146,7 +146,7 @@ export function ExpensesPage() {
             setPaymentMethod(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+          className="rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
         >
           <option value="">All Payment Methods</option>
           {PAYMENT_METHODS.map((pm) => (
@@ -167,7 +167,7 @@ export function ExpensesPage() {
             setSortOrder(so);
             setPage(1);
           }}
-          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+          className="rounded-xl border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-primary"
         >
           <option value="transactionDate:desc">Newest First</option>
           <option value="transactionDate:asc">Oldest First</option>
@@ -177,11 +177,11 @@ export function ExpensesPage() {
       </div>
 
       {/* Expense List */}
-      <div className="overflow-hidden rounded-2xl border border-emerald-900/10 bg-surface shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
         {expensesQuery.isLoading ? (
           <div className="space-y-2 p-6">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-12 animate-pulse rounded-xl bg-gray-100" />
+              <div key={i} className="h-12 animate-pulse rounded-xl bg-surface-muted" />
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -196,7 +196,7 @@ export function ExpensesPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-gray-200 bg-gray-50/70 text-xs uppercase text-ink-muted">
+              <thead className="border-b border-border bg-surface-muted/70 text-xs uppercase text-ink-muted">
                 <tr>
                   <th className="px-4 py-3">Title</th>
                   <th className="px-4 py-3">Category</th>
@@ -209,7 +209,7 @@ export function ExpensesPage() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {items.map((exp) => (
-                  <tr key={exp.id} className="hover:bg-gray-50/60">
+                  <tr key={exp.id} className="hover:bg-surface-muted/60">
                     <td className="px-4 py-3">
                       <p className="font-semibold text-ink">{exp.title}</p>
                       {exp.description && (
@@ -239,7 +239,7 @@ export function ExpensesPage() {
                             setEditingExpense(exp);
                             setShowModal(true);
                           }}
-                          className="rounded-lg p-1.5 text-ink-muted hover:bg-gray-100 hover:text-ink"
+                          className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink"
                           aria-label="Edit expense"
                         >
                           <Edit2 className="h-4 w-4" />
@@ -266,7 +266,7 @@ export function ExpensesPage() {
         )}
 
         {pagination && pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-sm">
+          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-sm">
             <span className="text-ink-muted">
               Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
             </span>
@@ -275,7 +275,7 @@ export function ExpensesPage() {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
-                className="rounded-lg border border-gray-300 px-3 py-1 text-xs font-semibold disabled:opacity-50"
+                className="rounded-lg border border-border px-3 py-1 text-xs font-semibold disabled:opacity-50"
               >
                 Previous
               </button>
@@ -283,7 +283,7 @@ export function ExpensesPage() {
                 type="button"
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="rounded-lg border border-gray-300 px-3 py-1 text-xs font-semibold disabled:opacity-50"
+                className="rounded-lg border border-border px-3 py-1 text-xs font-semibold disabled:opacity-50"
               >
                 Next
               </button>

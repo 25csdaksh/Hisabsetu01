@@ -1,10 +1,10 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+﻿import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 
 export function AuthLoadingScreen() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="flex items-center gap-3 rounded-xl border border-emerald-900/10 bg-surface px-5 py-3 shadow-sm">
+      <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-5 py-3 shadow-card">
         <span className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
         <span className="text-sm font-medium text-ink">Verifying session...</span>
       </div>

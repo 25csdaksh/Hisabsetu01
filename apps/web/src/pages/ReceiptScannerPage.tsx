@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from 'react';
+﻿import { useState, type DragEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, RotateCw, Trash2, Upload } from 'lucide-react';
 import { fromMinorUnits, toMinorUnits } from '@hisabsetu/calculations';
@@ -131,7 +131,7 @@ export function ReceiptScannerPage() {
         <select
           value={language}
           onChange={(e) => setLanguage(e.target.value as OcrLanguage)}
-          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm font-medium"
+          className="rounded-xl border border-border bg-surface px-3 py-2 text-sm font-medium"
         >
           {OCR_LANGUAGES.map((lang) => (
             <option key={lang} value={lang}>
@@ -177,7 +177,7 @@ export function ReceiptScannerPage() {
               }}
             />
           </label>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-gray-50">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-muted">
             <Camera className="h-4 w-4" />
             Camera Capture
             <input
@@ -211,13 +211,13 @@ export function ReceiptScannerPage() {
       {/* Preview + Review Form */}
       {activeReceipt && activeReceipt.status !== 'confirmed' && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+          <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
             <div className="flex items-center justify-between">
               <h2 className="font-heading text-lg font-bold text-ink">Receipt Preview</h2>
               <button
                 type="button"
                 onClick={() => setRotationDeg((r) => (r + 90) % 360)}
-                className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium"
+                className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1 text-xs font-medium"
               >
                 <RotateCw className="h-3.5 w-3.5" />
                 Rotate
@@ -244,7 +244,7 @@ export function ReceiptScannerPage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+          <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
             <div className="flex items-center justify-between">
               <h2 className="font-heading text-lg font-bold text-ink">Review & Confirm Expense</h2>
               {activeReceipt.extractedData && (
@@ -274,7 +274,7 @@ export function ReceiptScannerPage() {
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm"
                   required
                 />
               </div>
@@ -288,7 +288,7 @@ export function ReceiptScannerPage() {
                     min="0.01"
                     value={amountMajor}
                     onChange={(e) => setAmountMajor(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm"
                     required
                   />
                 </div>
@@ -298,7 +298,7 @@ export function ReceiptScannerPage() {
                     type="date"
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm"
                     required
                   />
                 </div>
@@ -310,7 +310,7 @@ export function ReceiptScannerPage() {
                   <select
                     value={walletId}
                     onChange={(e) => setWalletId(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-2.5 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-border bg-surface px-2.5 py-2 text-sm"
                     required
                   >
                     {wallets.map((w) => (
@@ -325,7 +325,7 @@ export function ReceiptScannerPage() {
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-2.5 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-border bg-surface px-2.5 py-2 text-sm"
                   >
                     {DEFAULT_EXPENSE_CATEGORIES.map((c) => (
                       <option key={c.key} value={c.name}>
@@ -339,7 +339,7 @@ export function ReceiptScannerPage() {
                   <select
                     value={paymentMethod}
                     onChange={(e) => setPaymentMethod(e.target.value as PaymentMethod)}
-                    className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-2.5 py-2 text-sm"
+                    className="mt-1 w-full rounded-xl border border-border bg-surface px-2.5 py-2 text-sm"
                   >
                     {PAYMENT_METHODS.map((pm) => (
                       <option key={pm} value={pm}>
@@ -356,7 +356,7 @@ export function ReceiptScannerPage() {
                   type="text"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm"
                 />
               </div>
 
@@ -369,7 +369,7 @@ export function ReceiptScannerPage() {
                       void queryClient.invalidateQueries({ queryKey: ['receipts'] });
                     })
                   }
-                  className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-ink"
+                  className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-ink"
                 >
                   Cancel
                 </button>
@@ -387,7 +387,7 @@ export function ReceiptScannerPage() {
       )}
 
       {/* Scan History */}
-      <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+      <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
         <h2 className="font-heading text-lg font-bold text-ink">Recent Receipt Scans</h2>
         {(receiptsQuery.data?.receipts ?? []).length === 0 ? (
           <p className="mt-2 text-sm text-ink-muted">No receipts scanned yet.</p>

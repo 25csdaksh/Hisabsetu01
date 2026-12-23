@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, CheckCircle2, Plus, RotateCcw, Trash2, UserPlus, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -160,7 +160,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
                   ? groupApi.restoreGroup(groupId).then(invalidateGroup)
                   : groupApi.archiveGroup(groupId).then(invalidateGroup))
               }
-              className="inline-flex items-center gap-1.5 rounded-xl border border-gray-300 px-3 py-2 text-xs font-semibold text-ink"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold text-ink"
             >
               {isArchived ? <RotateCcw className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
               {isArchived ? 'Restore' : 'Archive'}
@@ -170,7 +170,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-1 border-b border-gray-200 pb-2">
+      <div className="flex flex-wrap gap-1 border-b border-border pb-2">
         {(['overview', 'expenses', 'balances', 'settlements', 'members', 'activity'] as const).map(
           (t) => (
             <button
@@ -178,7 +178,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
               type="button"
               onClick={() => setTab(t)}
               className={`rounded-xl px-3.5 py-1.5 text-sm font-semibold capitalize ${
-                tab === t ? 'bg-primary text-white' : 'text-ink-muted hover:bg-gray-100'
+                tab === t ? 'bg-primary text-white' : 'text-ink-muted hover:bg-surface-muted'
               }`}
             >
               {t}
@@ -190,14 +190,14 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
       {/* Tab Content */}
       {tab === 'overview' && (
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl bg-primary p-5 text-white shadow-sm">
+          <div className="rounded-2xl bg-primary p-5 text-white shadow-card">
             <p className="text-xs uppercase tracking-wider text-emerald-100">Total Group Expenses</p>
             <p className="mt-2 font-heading text-2xl font-bold">
               {formatCurrency(summary?.totalExpensesMinor ?? 0, group.currency)}
             </p>
             <p className="mt-1 text-xs text-emerald-100">{summary?.expenseCount ?? 0} expenses</p>
           </div>
-          <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+          <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
             <p className="text-xs uppercase tracking-wider text-ink-muted">Total Settled</p>
             <p className="mt-2 font-heading text-2xl font-bold text-ink">
               {formatCurrency(summary?.totalSettlementsMinor ?? 0, group.currency)}
@@ -206,7 +206,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
               {summary?.settlementCount ?? 0} settlements
             </p>
           </div>
-          <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+          <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
             <p className="text-xs uppercase tracking-wider text-ink-muted">Outstanding</p>
             <p className="mt-2 font-heading text-2xl font-bold text-ink">
               {formatCurrency(summary?.outstandingTotalMinor ?? 0, group.currency)}
@@ -219,7 +219,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
       )}
 
       {tab === 'expenses' && (
-        <div className="overflow-hidden rounded-2xl border border-emerald-900/10 bg-surface shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
           {(expensesQuery.data?.items ?? []).length === 0 ? (
             <p className="p-8 text-center text-sm text-ink-muted">No group expenses yet.</p>
           ) : (
@@ -260,7 +260,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
 
       {tab === 'balances' && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+          <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
             <h2 className="font-heading text-lg font-bold text-ink">Member Net Balances</h2>
             <div className="mt-4 divide-y divide-gray-100">
               {(summary?.balances ?? []).map((b) => (
@@ -292,7 +292,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
             </div>
           </div>
 
-          <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+          <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
             <h2 className="font-heading text-lg font-bold text-ink">Suggested Settlements</h2>
             {(summary?.suggestions ?? []).length === 0 ? (
               <p className="mt-4 text-sm text-emerald-700">Everyone is settled up!</p>
@@ -301,7 +301,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
                 {summary?.suggestions.map((s, idx) => (
                   <div
                     key={idx}
-                    className="flex items-center justify-between rounded-xl border border-gray-200 bg-background p-3.5"
+                    className="flex items-center justify-between rounded-xl border border-border bg-background p-3.5"
                   >
                     <div className="text-sm">
                       <span className="font-semibold text-ink">{s.fromUserName}</span> pays{' '}
@@ -334,7 +334,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
       )}
 
       {tab === 'settlements' && (
-        <div className="overflow-hidden rounded-2xl border border-emerald-900/10 bg-surface shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
           {(settlementsQuery.data?.settlements ?? []).length === 0 ? (
             <p className="p-8 text-center text-sm text-ink-muted">No settlements recorded yet.</p>
           ) : (
@@ -374,7 +374,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
       )}
 
       {tab === 'members' && (
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <div className="flex items-center justify-between">
             <h2 className="font-heading text-lg font-bold text-ink">Group Members</h2>
             <button
@@ -411,7 +411,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
                           .updateMemberRole(groupId, m.id, m.role === 'admin' ? 'member' : 'admin')
                           .then(invalidateGroup)
                       }
-                      className="rounded-lg border border-gray-200 px-2.5 py-1 text-xs font-medium"
+                      className="rounded-lg border border-border px-2.5 py-1 text-xs font-medium"
                     >
                       {m.role === 'admin' ? 'Make Member' : 'Make Admin'}
                     </button>
@@ -436,7 +436,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
       )}
 
       {tab === 'activity' && (
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <h2 className="font-heading text-lg font-bold text-ink">Group Audit Activity</h2>
           <div className="mt-3 divide-y divide-gray-100 text-xs">
             {(activityQuery.data?.logs ?? []).map((l) => (
@@ -489,7 +489,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder="friend@example.com"
-                className="w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"
+                className="w-full rounded-xl border border-border px-3.5 py-2 text-sm"
               />
               <button
                 type="submit"
@@ -538,7 +538,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
                   min="0.01"
                   value={settleMajor}
                   onChange={(e) => setSettleMajor(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm"
                   required
                 />
               </div>
@@ -548,7 +548,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
                   type="text"
                   value={settleNote}
                   onChange={(e) => setSettleNote(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-gray-300 px-3.5 py-2 text-sm"
+                  className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm"
                 />
               </div>
               <button

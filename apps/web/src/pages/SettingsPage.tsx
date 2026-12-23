@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -264,7 +264,7 @@ export function SettingsPage() {
       )}
 
       {/* 1. Profile & Email */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <User className="h-5 w-5 text-primary" />
           <h2 className="font-heading text-lg font-semibold text-ink">
@@ -279,7 +279,7 @@ export function SettingsPage() {
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
           </div>
           <div>
@@ -289,7 +289,7 @@ export function SettingsPage() {
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
               placeholder="+91 ..."
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
           </div>
         </div>
@@ -315,7 +315,7 @@ export function SettingsPage() {
         </button>
 
         {/* Email Change */}
-        <div className="mt-6 border-t border-emerald-900/10 pt-4">
+        <div className="mt-6 border-t border-border pt-4">
           <h3 className="text-sm font-semibold text-ink">Change Email Address</h3>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <input
@@ -323,14 +323,14 @@ export function SettingsPage() {
               value={newEmail}
               onChange={(e) => setNewEmail(e.target.value)}
               placeholder="New email address"
-              className="rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
             <input
               type="password"
               value={emailPassword}
               onChange={(e) => setEmailPassword(e.target.value)}
               placeholder="Current password"
-              className="rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
           </div>
           {emailOtpSent && (
@@ -340,7 +340,7 @@ export function SettingsPage() {
                 value={emailOtp}
                 onChange={(e) => setEmailOtp(e.target.value)}
                 placeholder="6-digit OTP"
-                className="rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+                className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
               />
               <button
                 type="button"
@@ -357,7 +357,7 @@ export function SettingsPage() {
               type="button"
               disabled={requestEmailMutation.isPending || !newEmail || !emailPassword}
               onClick={() => requestEmailMutation.mutate()}
-              className="mt-3 rounded-xl border border-emerald-900/15 px-4 py-2 text-xs font-semibold text-ink hover:bg-emerald-50 disabled:opacity-50"
+              className="mt-3 rounded-xl border border-border px-4 py-2 text-xs font-semibold text-ink hover:bg-emerald-50 disabled:opacity-50"
             >
               Send Verification OTP
             </button>
@@ -366,7 +366,7 @@ export function SettingsPage() {
       </section>
 
       {/* 2. Appearance */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <Sun className="h-5 w-5 text-primary" />
           <h2 className="font-heading text-lg font-semibold text-ink">
@@ -385,7 +385,7 @@ export function SettingsPage() {
                 className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium capitalize transition-colors ${
                   active
                     ? 'border-primary bg-primary text-white'
-                    : 'border-emerald-900/15 bg-background text-ink hover:bg-emerald-50'
+                    : 'border-border bg-background text-ink hover:bg-emerald-50'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -397,7 +397,7 @@ export function SettingsPage() {
       </section>
 
       {/* 3. Language & Region */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <Globe className="h-5 w-5 text-primary" />
           <h2 className="font-heading text-lg font-semibold text-ink">
@@ -410,7 +410,7 @@ export function SettingsPage() {
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value as LanguageCode)}
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             >
               {SUPPORTED_LANGUAGES.map((l) => (
                 <option key={l} value={l}>
@@ -425,7 +425,7 @@ export function SettingsPage() {
               type="text"
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
           </div>
           <div>
@@ -433,7 +433,7 @@ export function SettingsPage() {
             <select
               value={dateFormat}
               onChange={(e) => setDateFormat(e.target.value as DateFormat)}
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             >
               {DATE_FORMATS.map((f) => (
                 <option key={f} value={f}>
@@ -447,7 +447,7 @@ export function SettingsPage() {
             <select
               value={timeFormat}
               onChange={(e) => setTimeFormat(e.target.value as TimeFormat)}
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             >
               {TIME_FORMATS.map((f) => (
                 <option key={f} value={f}>
@@ -461,7 +461,7 @@ export function SettingsPage() {
             <select
               value={firstDayOfWeek}
               onChange={(e) => setFirstDayOfWeek(e.target.value as FirstDayOfWeek)}
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             >
               {FIRST_DAY_OF_WEEK.map((d) => (
                 <option key={d} value={d}>
@@ -482,7 +482,7 @@ export function SettingsPage() {
       </section>
 
       {/* 4. Currency */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <Coins className="h-5 w-5 text-primary" />
           <h2 className="font-heading text-lg font-semibold text-ink">
@@ -497,7 +497,7 @@ export function SettingsPage() {
           <select
             value={currency}
             onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-            className="rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+            className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
           >
             {Object.values(SUPPORTED_CURRENCIES).map((c) => (
               <option key={c.code} value={c.code}>
@@ -517,7 +517,7 @@ export function SettingsPage() {
       </section>
 
       {/* 5. Notifications */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <Bell className="h-5 w-5 text-primary" />
           <h2 className="font-heading text-lg font-semibold text-ink">
@@ -571,7 +571,7 @@ export function SettingsPage() {
               value={quietHoursStart}
               onChange={(e) => setQuietHoursStart(e.target.value)}
               placeholder="22:00"
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
           </div>
           <div>
@@ -583,7 +583,7 @@ export function SettingsPage() {
               value={quietHoursEnd}
               onChange={(e) => setQuietHoursEnd(e.target.value)}
               placeholder="07:00"
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
           </div>
           <div>
@@ -593,7 +593,7 @@ export function SettingsPage() {
             <select
               value={notificationLanguage}
               onChange={(e) => setNotificationLanguage(e.target.value as LanguageCode)}
-              className="mt-1 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             >
               {SUPPORTED_LANGUAGES.map((l) => (
                 <option key={l} value={l}>
@@ -614,7 +614,7 @@ export function SettingsPage() {
       </section>
 
       {/* 6. Security & Sessions */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <Shield className="h-5 w-5 text-primary" />
           <h2 className="font-heading text-lg font-semibold text-ink">
@@ -628,21 +628,21 @@ export function SettingsPage() {
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="Current password"
-            className="rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+            className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
           />
           <input
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="New password"
-            className="rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+            className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
           />
           <input
             type="password"
             value={confirmNewPassword}
             onChange={(e) => setConfirmNewPassword(e.target.value)}
             placeholder="Confirm new password"
-            className="rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+            className="rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
           />
         </div>
         <div className="mt-3 flex flex-wrap gap-3">
@@ -658,7 +658,7 @@ export function SettingsPage() {
           <button
             type="button"
             onClick={() => logoutAllMutation.mutate()}
-            className="rounded-xl border border-emerald-900/15 px-4 py-2 text-sm font-medium text-ink hover:bg-emerald-50"
+            className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-ink hover:bg-emerald-50"
           >
             Logout From All Devices
           </button>
@@ -666,7 +666,7 @@ export function SettingsPage() {
 
         <div className="mt-6">
           <h3 className="text-sm font-semibold text-ink">Active Sessions ({sessions.length})</h3>
-          <div className="mt-2 divide-y divide-emerald-900/10 rounded-xl border border-emerald-900/10">
+          <div className="mt-2 divide-y divide-emerald-900/10 rounded-xl border border-border">
             {sessions.map((s) => (
               <div key={s.id} className="flex items-center justify-between gap-3 p-3 text-xs">
                 <div>
@@ -694,7 +694,7 @@ export function SettingsPage() {
 
         <div className="mt-6">
           <h3 className="text-sm font-semibold text-ink">Recent Security Activity</h3>
-          <div className="mt-2 divide-y divide-emerald-900/10 rounded-xl border border-emerald-900/10">
+          <div className="mt-2 divide-y divide-emerald-900/10 rounded-xl border border-border">
             {securityEvents.slice(0, 6).map((ev) => (
               <div key={ev.id} className="flex items-center justify-between p-3 text-xs">
                 <span className="font-medium text-ink">{ev.eventType}</span>
@@ -706,7 +706,7 @@ export function SettingsPage() {
       </section>
 
       {/* 7. Data Management */}
-      <section className="rounded-2xl border border-emerald-900/10 bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-border bg-surface p-6 shadow-card">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Database className="h-5 w-5 text-primary" />
@@ -729,7 +729,7 @@ export function SettingsPage() {
       </section>
 
       {/* 8. Account Lifecycle */}
-      <section className="rounded-2xl border border-red-200 bg-surface p-6 shadow-sm">
+      <section className="rounded-2xl border border-red-200 bg-surface p-6 shadow-card">
         <div className="flex items-center gap-2.5">
           <AlertTriangle className="h-5 w-5 text-red-600" />
           <h2 className="font-heading text-lg font-semibold text-red-700">
@@ -748,7 +748,7 @@ export function SettingsPage() {
               value={deactivatePassword}
               onChange={(e) => setDeactivatePassword(e.target.value)}
               placeholder="Current password"
-              className="mt-3 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-3 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
             <button
               type="button"
@@ -771,14 +771,14 @@ export function SettingsPage() {
               value={deletePassword}
               onChange={(e) => setDeletePassword(e.target.value)}
               placeholder="Current password"
-              className="mt-3 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-3 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
             <input
               type="text"
               value={deletePhrase}
               onChange={(e) => setDeletePhrase(e.target.value)}
               placeholder="Type DELETE MY ACCOUNT"
-              className="mt-2 w-full rounded-xl border border-emerald-900/15 bg-background px-3 py-2 text-sm text-ink"
+              className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
             <button
               type="button"

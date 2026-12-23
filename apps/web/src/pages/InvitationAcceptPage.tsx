@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router-dom';
 import { groupApi } from '@/services/groupApi';
@@ -21,7 +21,7 @@ export function InvitationAcceptPage() {
   });
 
   return (
-    <div className="mx-auto max-w-md rounded-2xl border border-emerald-900/10 bg-surface p-8 text-center shadow-sm">
+    <div className="mx-auto max-w-md rounded-2xl border border-border bg-surface p-8 text-center shadow-card">
       <h1 className="font-heading text-2xl font-bold text-ink">Group Invitation</h1>
       <p className="mt-2 text-sm text-ink-muted">
         You have been invited to collaborate on shared group expenses in HisabSetu.
@@ -38,7 +38,7 @@ export function InvitationAcceptPage() {
           type="button"
           onClick={() => rejectMutation.mutate()}
           disabled={rejectMutation.isPending || acceptMutation.isPending}
-          className="rounded-xl border border-gray-300 px-4 py-2 text-sm font-semibold text-ink hover:bg-gray-50"
+          className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-muted"
         >
           Decline
         </button>

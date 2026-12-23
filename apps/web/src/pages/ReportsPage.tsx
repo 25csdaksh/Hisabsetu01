@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Bar,
@@ -73,7 +73,7 @@ export function ReportsPage() {
           </p>
         </div>
 
-        <div className="inline-flex rounded-xl border border-gray-200 bg-surface p-1 text-xs">
+        <div className="inline-flex rounded-xl border border-border bg-surface p-1 text-xs">
           {(['daily', 'weekly', 'monthly', 'yearly', 'custom'] as const).map((rt) => (
             <button
               key={rt}
@@ -93,20 +93,20 @@ export function ReportsPage() {
       </div>
 
       {/* Filters */}
-      <div className="grid gap-3 rounded-2xl border border-emerald-900/10 bg-surface p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card sm:grid-cols-2 lg:grid-cols-5">
         {reportType === 'custom' && (
           <>
             <input
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="rounded-xl border border-gray-300 px-3 py-2 text-sm"
+              className="rounded-xl border border-border px-3 py-2 text-sm"
             />
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="rounded-xl border border-gray-300 px-3 py-2 text-sm"
+              className="rounded-xl border border-border px-3 py-2 text-sm"
             />
           </>
         )}
@@ -119,7 +119,7 @@ export function ReportsPage() {
             setPage(1);
           }}
           placeholder="Search keyword..."
-          className="rounded-xl border border-gray-300 px-3 py-2 text-sm outline-none focus:border-primary"
+          className="rounded-xl border border-border px-3 py-2 text-sm outline-none focus:border-primary"
         />
 
         <select
@@ -128,7 +128,7 @@ export function ReportsPage() {
             setCategory(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+          className="rounded-xl border border-border bg-surface px-3 py-2 text-sm"
         >
           <option value="">All Categories</option>
           {DEFAULT_EXPENSE_CATEGORIES.map((c) => (
@@ -144,7 +144,7 @@ export function ReportsPage() {
             setWalletId(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+          className="rounded-xl border border-border bg-surface px-3 py-2 text-sm"
         >
           <option value="">All Wallets</option>
           {(walletsQuery.data?.wallets ?? []).map((w) => (
@@ -160,7 +160,7 @@ export function ReportsPage() {
             setPaymentMethod(e.target.value);
             setPage(1);
           }}
-          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm"
+          className="rounded-xl border border-border bg-surface px-3 py-2 text-sm"
         >
           <option value="">All Payment Methods</option>
           {PAYMENT_METHODS.map((pm) => (
@@ -173,7 +173,7 @@ export function ReportsPage() {
 
       {/* Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl bg-primary p-5 text-white shadow-sm">
+        <div className="rounded-2xl bg-primary p-5 text-white shadow-card">
           <p className="text-xs uppercase tracking-wider text-emerald-100">Period Total</p>
           <div className="mt-2 font-heading text-2xl font-bold">
             {report?.totalsByCurrency.length
@@ -183,13 +183,13 @@ export function ReportsPage() {
               : formatCurrency(0, 'INR')}
           </div>
         </div>
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <p className="text-xs uppercase tracking-wider text-ink-muted">Transactions</p>
           <p className="mt-2 font-heading text-2xl font-bold text-ink">
             {report?.transactionCount ?? 0}
           </p>
         </div>
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <p className="text-xs uppercase tracking-wider text-ink-muted">Daily Average</p>
           <div className="mt-2 font-heading text-2xl font-bold text-ink">
             {report?.averageDailyByCurrency.length
@@ -199,7 +199,7 @@ export function ReportsPage() {
               : formatCurrency(0, 'INR')}
           </div>
         </div>
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <p className="text-xs uppercase tracking-wider text-ink-muted">Highest Expense</p>
           <p className="mt-2 font-heading text-xl font-bold text-ink">
             {report?.highestExpense
@@ -213,7 +213,7 @@ export function ReportsPage() {
       </div>
 
       {/* Trend Chart */}
-      <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+      <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
         <h2 className="font-heading text-lg font-bold text-ink">Spending Breakdown Over Period</h2>
         <div className="mt-4 h-64">
           {trendData.length === 0 ? (
@@ -236,7 +236,7 @@ export function ReportsPage() {
 
       {/* Category & Payment Summary */}
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <h2 className="font-heading text-lg font-bold text-ink">Category Breakdown</h2>
           <div className="mt-3 divide-y divide-gray-100 text-sm">
             {(report?.categoryBreakdown ?? []).map((c) => (
@@ -252,7 +252,7 @@ export function ReportsPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-emerald-900/10 bg-surface p-5 shadow-sm">
+        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
           <h2 className="font-heading text-lg font-bold text-ink">Payment Breakdown</h2>
           <div className="mt-3 divide-y divide-gray-100 text-sm">
             {(report?.paymentBreakdown ?? []).map((p) => (
@@ -270,13 +270,13 @@ export function ReportsPage() {
       </div>
 
       {/* Matching Expenses Table */}
-      <div className="overflow-hidden rounded-2xl border border-emerald-900/10 bg-surface shadow-sm">
-        <div className="border-b border-gray-200 px-5 py-4">
+      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
+        <div className="border-b border-border px-5 py-4">
           <h2 className="font-heading text-lg font-bold text-ink">Matching Expense Records</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-ink-muted">
+            <thead className="border-b border-border bg-surface-muted text-xs uppercase text-ink-muted">
               <tr>
                 <th className="px-4 py-3">Title</th>
                 <th className="px-4 py-3">Category</th>
@@ -303,7 +303,7 @@ export function ReportsPage() {
           </table>
         </div>
         {report && report.expenses.pagination.totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-xs">
+          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs">
             <span>
               Page {report.expenses.pagination.page} of {report.expenses.pagination.totalPages}
             </span>
