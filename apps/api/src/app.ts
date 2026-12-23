@@ -1,0 +1,62 @@
+import compression from 'compression';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express from 'express';
+import helmet from 'helmet';
+import pinoHttp from 'pino-http';
+import { env } from './config/env.js';
+import { logger } from './config/logger.js';
+import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { authRoutes } from './routes/auth.routes.js';
+import { categoryRoutes, transactionRoutes } from './routes/categoryAndTransaction.routes.js';
+import { expenseRoutes } from './routes/expense.routes.js';
+import { walletRoutes } from './routes/wallet.routes.js';
+import { walletTransferRoutes } from './routes/walletTransfer.routes.js';
+
+export function createApp() {
+  const app = express();
+
+  app.set('trust proxy', 1);
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
+      credentials: true,
+    })
+  );
+  app.use(compression());
+  app.use(express.json({ limit: '1mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+  app.use(cookieParser());
+  app.use(
+    pinoHttp({
+      logger,
+      autoLogging: {
+        ignore: (req) => req.url === '/api/v1/health',
+      },
+    })
+  );
+
+  app.get('/api/v1/health', (_req, res) => {
+    res.json({
+      success: true,
+      data: {
+        service: 'hisabsetu-api',
+        status: 'ok',
+        timestamp: new Date().toISOString(),
+      },
+    });
+  });
+
+  app.use('/api/v1/auth', authRoutes);
+  app.use('/api/v1/wallets', walletRoutes);
+  app.use('/api/v1/expenses', expenseRoutes);
+  app.use('/api/v1/wallet-transfers', walletTransferRoutes);
+  app.use('/api/v1/categories', categoryRoutes);
+  app.use('/api/v1/transactions', transactionRoutes);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}

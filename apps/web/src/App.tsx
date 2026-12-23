@@ -1,0 +1,78 @@
+import { lazy, Suspense } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthLoadingScreen, ProtectedRoute, PublicOnlyRoute } from '@/components/auth/RouteGuards';
+import { AuthProvider } from '@/context/AuthContext';
+import { AppLayout } from '@/layouts/AppLayout';
+
+const HomePage = lazy(() =>
+  import('@/pages/HomePage').then((module) => ({ default: module.HomePage }))
+);
+const WalletsPage = lazy(() =>
+  import('@/pages/WalletsPage').then((module) => ({ default: module.WalletsPage }))
+);
+const ExpensesPage = lazy(() =>
+  import('@/pages/ExpensesPage').then((module) => ({ default: module.ExpensesPage }))
+);
+const LoginPage = lazy(() =>
+  import('@/pages/auth/LoginPage').then((module) => ({ default: module.LoginPage }))
+);
+const RegisterPage = lazy(() =>
+  import('@/pages/auth/RegisterPage').then((module) => ({ default: module.RegisterPage }))
+);
+const VerifyEmailPage = lazy(() =>
+  import('@/pages/auth/VerifyEmailPage').then((module) => ({ default: module.VerifyEmailPage }))
+);
+const ForgotPasswordPage = lazy(() =>
+  import('@/pages/auth/ForgotPasswordPage').then((module) => ({
+    default: module.ForgotPasswordPage,
+  }))
+);
+const ResetPasswordPage = lazy(() =>
+  import('@/pages/auth/ResetPasswordPage').then((module) => ({
+    default: module.ResetPasswordPage,
+  }))
+);
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      gcTime: 300_000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+    },
+  },
+});
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <BrowserRouter>
+          <Suspense fallback={<AuthLoadingScreen />}>
+            <Routes>
+              <Route element={<PublicOnlyRoute />}>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/verify-email" element={<VerifyEmailPage />} />
+                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                <Route path="/reset-password" element={<ResetPasswordPage />} />
+              </Route>
+              <Route element={<ProtectedRoute />}>
+                <Route element={<AppLayout />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/wallets" element={<WalletsPage />} />
+                  <Route path="/expenses" element={<ExpensesPage />} />
+                </Route>
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AuthProvider>
+    </QueryClientProvider>
+  );
+}
+
+export default App;

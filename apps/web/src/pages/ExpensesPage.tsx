@@ -1,0 +1,307 @@
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Edit2, Plus, Search, Trash2 } from 'lucide-react';
+import { formatCurrency } from '@hisabsetu/calculations';
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  PAYMENT_METHODS,
+  PAYMENT_METHOD_LABELS,
+} from '@hisabsetu/constants';
+import type { ExpenseDTO } from '@hisabsetu/shared';
+import { ExpenseFormModal } from '@/components/finance/ExpenseFormModal';
+import { financeApi } from '@/services/financeApi';
+
+export function ExpensesPage() {
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [category, setCategory] = useState('');
+  const [walletId, setWalletId] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('');
+  const [sortBy, setSortBy] = useState<'transactionDate' | 'amountMinor'>('transactionDate');
+  const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
+
+  const [showModal, setShowModal] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<ExpenseDTO | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const walletsQuery = useQuery({
+    queryKey: ['wallets', { includeArchived: false }],
+    queryFn: () => financeApi.listWallets({ includeArchived: false }),
+  });
+
+  const expensesQuery = useQuery({
+    queryKey: [
+      'expenses',
+      { page, search: debouncedSearch, category, walletId, paymentMethod, sortBy, sortOrder },
+    ],
+    queryFn: () =>
+      financeApi.listExpenses({
+        page,
+        limit: 15,
+        search: debouncedSearch || undefined,
+        category: category || undefined,
+        walletId: walletId || undefined,
+        paymentMethod: paymentMethod || undefined,
+        sortBy,
+        sortOrder,
+      }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => financeApi.deleteExpense(id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['expenses'] }),
+        queryClient.invalidateQueries({ queryKey: ['wallets'] }),
+        queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+      ]);
+    },
+  });
+
+  const wallets = walletsQuery.data?.wallets ?? [];
+  const items = expensesQuery.data?.items ?? [];
+  const pagination = expensesQuery.data?.pagination;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="font-heading text-2xl font-bold text-ink">Expenses</h1>
+          <p className="text-sm text-ink-muted">
+            Record, search, filter, and manage your personal expenses.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setEditingExpense(null);
+            setShowModal(true);
+          }}
+          disabled={wallets.length === 0}
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+        >
+          <Plus className="h-4 w-4" />
+          Add Expense
+        </button>
+      </div>
+
+      {/* Filters */}
+      <div className="grid gap-3 rounded-2xl border border-emerald-900/10 bg-surface p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+          <input
+            type="text"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search expenses..."
+            className="w-full rounded-xl border border-gray-300 py-2 pl-9 pr-3 text-sm outline-none focus:border-primary"
+          />
+        </div>
+
+        <select
+          value={category}
+          onChange={(e) => {
+            setCategory(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+        >
+          <option value="">All Categories</option>
+          {DEFAULT_EXPENSE_CATEGORIES.map((c) => (
+            <option key={c.key} value={c.name}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={walletId}
+          onChange={(e) => {
+            setWalletId(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+        >
+          <option value="">All Wallets</option>
+          {wallets.map((w) => (
+            <option key={w.id} value={w.id}>
+              {w.name}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={paymentMethod}
+          onChange={(e) => {
+            setPaymentMethod(e.target.value);
+            setPage(1);
+          }}
+          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+        >
+          <option value="">All Payment Methods</option>
+          {PAYMENT_METHODS.map((pm) => (
+            <option key={pm} value={pm}>
+              {PAYMENT_METHOD_LABELS[pm]}
+            </option>
+          ))}
+        </select>
+
+        <select
+          value={`${sortBy}:${sortOrder}`}
+          onChange={(e) => {
+            const [sb, so] = e.target.value.split(':') as [
+              'transactionDate' | 'amountMinor',
+              'asc' | 'desc',
+            ];
+            setSortBy(sb);
+            setSortOrder(so);
+            setPage(1);
+          }}
+          className="rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-primary"
+        >
+          <option value="transactionDate:desc">Newest First</option>
+          <option value="transactionDate:asc">Oldest First</option>
+          <option value="amountMinor:desc">Highest Amount</option>
+          <option value="amountMinor:asc">Lowest Amount</option>
+        </select>
+      </div>
+
+      {/* Expense List */}
+      <div className="overflow-hidden rounded-2xl border border-emerald-900/10 bg-surface shadow-sm">
+        {expensesQuery.isLoading ? (
+          <div className="space-y-2 p-6">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-12 animate-pulse rounded-xl bg-gray-100" />
+            ))}
+          </div>
+        ) : items.length === 0 ? (
+          <div className="p-10 text-center">
+            <p className="font-heading text-lg font-semibold text-ink">No expenses found</p>
+            <p className="mt-1 text-sm text-ink-muted">
+              {wallets.length === 0
+                ? 'Create a wallet first to record expenses.'
+                : 'Add your first expense or adjust your filters.'}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-gray-200 bg-gray-50/70 text-xs uppercase text-ink-muted">
+                <tr>
+                  <th className="px-4 py-3">Title</th>
+                  <th className="px-4 py-3">Category</th>
+                  <th className="px-4 py-3">Wallet</th>
+                  <th className="px-4 py-3">Method</th>
+                  <th className="px-4 py-3">Date</th>
+                  <th className="px-4 py-3 text-right">Amount</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {items.map((exp) => (
+                  <tr key={exp.id} className="hover:bg-gray-50/60">
+                    <td className="px-4 py-3">
+                      <p className="font-semibold text-ink">{exp.title}</p>
+                      {exp.description && (
+                        <p className="text-xs text-ink-muted">{exp.description}</p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="rounded-full bg-primary-light px-2.5 py-0.5 text-xs font-medium text-primary">
+                        {exp.category}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-ink-muted">{exp.walletName ?? 'Wallet'}</td>
+                    <td className="px-4 py-3 text-ink-muted">
+                      {PAYMENT_METHOD_LABELS[exp.paymentMethod]}
+                    </td>
+                    <td className="px-4 py-3 text-ink-muted">
+                      {new Date(exp.transactionDate).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3 text-right font-heading font-bold text-ink">
+                      {formatCurrency(exp.amountMinor, exp.currency)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <div className="inline-flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingExpense(exp);
+                            setShowModal(true);
+                          }}
+                          className="rounded-lg p-1.5 text-ink-muted hover:bg-gray-100 hover:text-ink"
+                          aria-label="Edit expense"
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (window.confirm(`Delete "${exp.title}"? Wallet balance will be restored.`)) {
+                              deleteMutation.mutate(exp.id);
+                            }
+                          }}
+                          className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
+                          aria-label="Delete expense"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {pagination && pagination.totalPages > 1 && (
+          <div className="flex items-center justify-between border-t border-gray-200 px-4 py-3 text-sm">
+            <span className="text-ink-muted">
+              Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+                className="rounded-lg border border-gray-300 px-3 py-1 text-xs font-semibold disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <button
+                type="button"
+                disabled={page >= pagination.totalPages}
+                onClick={() => setPage((p) => p + 1)}
+                className="rounded-lg border border-gray-300 px-3 py-1 text-xs font-semibold disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {showModal && (
+        <ExpenseFormModal
+          wallets={wallets}
+          initialExpense={editingExpense}
+          onClose={() => {
+            setShowModal(false);
+            setEditingExpense(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}

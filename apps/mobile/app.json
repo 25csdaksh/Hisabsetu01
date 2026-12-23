@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "HisabSetu",
+    "slug": "hisabsetu",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "hisabsetu",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.hisabsetu.app"
+    },
+    "android": {
+      "package": "com.hisabsetu.app"
+    },
+    "plugins": ["expo-router", "expo-secure-store"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
