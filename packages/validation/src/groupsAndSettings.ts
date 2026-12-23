@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import {
-  EXPORT_FORMATS,
   GROUP_CATEGORIES,
   SPLIT_METHODS,
   SUPPORTED_CURRENCIES,
@@ -86,17 +85,6 @@ export const createSettlementSchema = z.object({
   notes: z.string().trim().max(300).optional(),
   settledAt: z.string().datetime().optional(),
   idempotencyKey: z.string().trim().max(100).optional(),
-});
-
-export const createExportSchema = z.object({
-  format: z.enum(EXPORT_FORMATS),
-  type: z.enum(['expenses', 'wallets', 'wallet_transactions', 'groups', 'report']).default('expenses'),
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
-  category: z.string().optional(),
-  walletId: z.string().optional(),
-  groupId: z.string().optional(),
-  paymentMethod: z.string().optional(),
 });
 
 export const updateSettingsSchema = z.object({

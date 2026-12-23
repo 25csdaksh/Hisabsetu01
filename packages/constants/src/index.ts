@@ -93,8 +93,40 @@ export const GROUP_CATEGORY_LABELS: Record<GroupCategory, string> = {
   other: 'Other',
 };
 
-export const EXPORT_FORMATS = ['csv', 'xlsx', 'pdf'] as const;
+export const EXPORT_FORMATS = ['csv', 'json', 'zip'] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+
+export const EXPORT_TYPES = [
+  'all',
+  'expenses',
+  'wallets',
+  'groups',
+  'settlements',
+  'receipts',
+  'notifications',
+  'profile',
+] as const;
+export type ExportType = (typeof EXPORT_TYPES)[number];
+
+export const EXPORT_STATUSES = [
+  'queued',
+  'processing',
+  'completed',
+  'failed',
+  'expired',
+  'cancelled',
+] as const;
+export type ExportStatus = (typeof EXPORT_STATUSES)[number];
+
+export const BACKUP_STATUSES = [
+  'queued',
+  'processing',
+  'completed',
+  'failed',
+  'expired',
+  'deleted',
+] as const;
+export type BackupStatus = (typeof BACKUP_STATUSES)[number];
 
 export const ALLOWED_ATTACHMENT_MIME_TYPES = [
   'image/jpeg',

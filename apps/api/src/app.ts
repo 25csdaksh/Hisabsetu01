@@ -20,6 +20,8 @@ import {
   reminderRoutes,
 } from './routes/deviceAndReminder.routes.js';
 import { expenseRoutes } from './routes/expense.routes.js';
+import { exportRoutes } from './routes/export.routes.js';
+import { backupRoutes } from './routes/backup.routes.js';
 import { groupRoutes } from './routes/group.routes.js';
 import { invitationRoutes } from './routes/invitation.routes.js';
 import { notificationRoutes } from './routes/notification.routes.js';
@@ -80,6 +82,8 @@ export function createApp() {
   app.use('/api/v1/devices', deviceRoutes);
   app.use('/api/v1/reminders', reminderRoutes);
   app.use('/api/v1/notification-preferences', notificationPreferenceRoutes);
+  app.use('/api/v1/exports', exportRoutes);
+  app.use('/api/v1/backups', backupRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

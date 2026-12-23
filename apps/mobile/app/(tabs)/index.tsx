@@ -129,6 +129,14 @@ export default function MobileHomeScreen() {
           >
             Reports
           </Button>
+          <Button
+            mode="outlined"
+            onPress={() => router.push('/data-management')}
+            style={styles.secondaryBtn}
+            textColor="#065F46"
+          >
+            Data & Backup
+          </Button>
         </View>
 
         <Text variant="titleMedium" style={styles.sectionTitle}>

@@ -30,6 +30,7 @@ const envSchema = z.object({
   COOKIE_DOMAIN: z.string().optional().default(''),
   STORAGE_PROVIDER: z.enum(['local', 's3']).default('local'),
   STORAGE_LOCAL_DIR: z.string().default('./uploads'),
+  BACKUP_ENCRYPTION_KEY: z.string().optional().default(''),
   STORAGE_BUCKET: z.string().optional().default(''),
   STORAGE_REGION: z.string().optional().default(''),
   STORAGE_ENDPOINT: z.string().optional().default(''),

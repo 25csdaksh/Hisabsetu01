@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   BarChart3,
   Bell,
+  Database,
   Home,
   LogOut,
   Receipt,
@@ -23,6 +24,7 @@ const navItems = [
   { to: '/reports', label: 'Reports', icon: BarChart3, end: false },
   { to: '/wallets', label: 'Wallets', icon: Wallet, end: false },
   { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
+  { to: '/settings/data-management', label: 'Data & Backup', icon: Database, end: false },
 ];
 
 export function AppLayout() {

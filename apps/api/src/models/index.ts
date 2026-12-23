@@ -22,3 +22,4 @@ export * from './DeviceToken.js';
 export * from './Reminder.js';
 export * from './NotificationJob.js';
 export * from './ExportJob.js';
+export * from './Backup.js';

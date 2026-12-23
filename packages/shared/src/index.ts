@@ -368,12 +368,85 @@ export interface ReminderDTO {
 export interface ExportJobDTO {
   id: string;
   userId: string;
+  exportType: string;
   format: ExportFormat;
-  type: string;
-  status: 'pending' | 'completed' | 'failed';
+  filters?: Record<string, unknown>;
+  status: 'queued' | 'processing' | 'completed' | 'failed' | 'expired' | 'cancelled';
+  progress: number;
   fileName?: string;
+  fileSize?: number;
+  checksum?: string;
+  errorCode?: string;
+  errorMessage?: string;
   downloadUrl?: string;
+  requestedAt: string;
+  startedAt?: string;
+  completedAt?: string;
+  expiresAt?: string;
   createdAt: string;
+}
+
+export interface BackupDTO {
+  id: string;
+  userId: string;
+  backupType: 'manual' | 'full_user_data';
+  status: 'queued' | 'processing' | 'completed' | 'failed' | 'expired' | 'deleted';
+  fileName?: string;
+  fileSize?: number;
+  checksum?: string;
+  encryptionVersion: 'none' | 'aes-256-gcm-v1';
+  schemaVersion: string;
+  counts?: {
+    wallets: number;
+    expenses: number;
+    transfers: number;
+    categories: number;
+    groups: number;
+    groupExpenses: number;
+    settlements: number;
+    receipts: number;
+    notifications: number;
+    reminders: number;
+  };
+  downloadUrl?: string;
+  errorCode?: string;
+  completedAt?: string;
+  expiresAt?: string;
+  createdAt: string;
+}
+
+export interface RestorePreviewDTO {
+  schemaVersion: string;
+  encryptionVersion: 'none' | 'aes-256-gcm-v1';
+  checksumValid: boolean;
+  exportedAt: string;
+  counts: {
+    wallets: number;
+    expenses: number;
+    transfers: number;
+    categories: number;
+    reminders: number;
+  };
+  conflicts: {
+    existingWallets: number;
+    existingExpenses: number;
+    existingTransfers: number;
+    existingCategories: number;
+    existingReminders: number;
+  };
+  warnings: string[];
+}
+
+export interface RestoreConfirmResultDTO {
+  restored: {
+    wallets: number;
+    expenses: number;
+    transfers: number;
+    categories: number;
+    reminders: number;
+  };
+  skippedDuplicates: number;
+  recalculatedWallets: number;
 }
 
 export interface CurrencyAmountDTO {
