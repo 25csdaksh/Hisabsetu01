@@ -38,6 +38,9 @@ export function createApp() {
     .map((o) => o.trim().replace(/\/+$/, ''))
     .filter((o) => o.length > 0 && o !== '*');
 
+  const isDevLocalhostOrigin = (origin: string) =>
+    env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(
@@ -45,7 +48,7 @@ export function createApp() {
       origin(origin, callback) {
         if (!origin) return callback(null, true);
         const normalized = origin.replace(/\/+$/, '');
-        if (allowedOrigins.includes(normalized)) {
+        if (allowedOrigins.includes(normalized) || isDevLocalhostOrigin(normalized)) {
           return callback(null, true);
         }
         return callback(null, false);

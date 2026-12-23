@@ -28,6 +28,13 @@ describe('API Health, CORS & Connectivity', () => {
     expect(preflight.headers['access-control-allow-origin']).toBe('http://localhost:5173');
     expect(preflight.headers['access-control-allow-credentials']).toBe('true');
 
+    const viteAltPort = await request(app)
+      .options('/api/v1/auth/register')
+      .set('Origin', 'http://localhost:5174')
+      .set('Access-Control-Request-Method', 'POST');
+    expect(viteAltPort.status).toBe(204);
+    expect(viteAltPort.headers['access-control-allow-origin']).toBe('http://localhost:5174');
+
     const disallowed = await request(app)
       .options('/api/v1/auth/register')
       .set('Origin', 'https://evil.example.com')
