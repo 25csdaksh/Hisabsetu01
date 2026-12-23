@@ -10,11 +10,11 @@ export default {
           hover: '#047857',
           light: '#D1FAE5',
         },
-        surface: '#FFFFFF',
-        background: '#FAFAF9',
+        surface: 'rgb(var(--hs-surface) / <alpha-value>)',
+        background: 'rgb(var(--hs-background) / <alpha-value>)',
         ink: {
-          DEFAULT: '#111827',
-          muted: '#6B7280',
+          DEFAULT: 'rgb(var(--hs-ink) / <alpha-value>)',
+          muted: 'rgb(var(--hs-ink-muted) / <alpha-value>)',
         },
       },
       fontFamily: {

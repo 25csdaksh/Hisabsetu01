@@ -2,6 +2,20 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --hs-surface: 255 255 255;
+  --hs-background: 250 250 249;
+  --hs-ink: 17 24 39;
+  --hs-ink-muted: 107 114 128;
+}
+
+.dark {
+  --hs-surface: 24 24 27;
+  --hs-background: 9 9 11;
+  --hs-ink: 244 244 245;
+  --hs-ink-muted: 161 161 170;
+}
+
 @layer base {
   h1,
   h2,

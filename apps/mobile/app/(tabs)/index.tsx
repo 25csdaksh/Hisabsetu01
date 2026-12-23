@@ -44,6 +44,9 @@ export default function MobileHomeScreen() {
           <Button mode="text" onPress={() => router.push('/notifications')} textColor="#065F46">
             Alerts
           </Button>
+          <Button mode="text" onPress={() => router.push('/settings')} textColor="#065F46">
+            Settings
+          </Button>
           <Button mode="text" onPress={() => void logout()} textColor="#065F46">
             Sign Out
           </Button>

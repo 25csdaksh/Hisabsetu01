@@ -71,6 +71,15 @@ export type LanguageCode = (typeof SUPPORTED_LANGUAGES)[number];
 export const THEME_PREFERENCES = ['light', 'dark', 'system'] as const;
 export type ThemePreference = (typeof THEME_PREFERENCES)[number];
 
+export const DATE_FORMATS = ['DD/MM/YYYY', 'MM/DD/YYYY', 'YYYY-MM-DD'] as const;
+export type DateFormat = (typeof DATE_FORMATS)[number];
+
+export const TIME_FORMATS = ['12h', '24h'] as const;
+export type TimeFormat = (typeof TIME_FORMATS)[number];
+
+export const FIRST_DAY_OF_WEEK = ['sunday', 'monday', 'saturday'] as const;
+export type FirstDayOfWeek = (typeof FIRST_DAY_OF_WEEK)[number];
+
 export const SPLIT_METHODS = ['equal', 'exact', 'percentage', 'shares'] as const;
 export type SplitMethod = (typeof SPLIT_METHODS)[number];
 

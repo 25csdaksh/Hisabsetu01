@@ -1,9 +1,11 @@
 import mongoose, { Schema, type Document, type Model } from 'mongoose';
 import {
+  FIRST_DAY_OF_WEEK,
   SUPPORTED_CURRENCIES,
   SUPPORTED_LANGUAGES,
   THEME_PREFERENCES,
   type CurrencyCode,
+  type FirstDayOfWeek,
   type LanguageCode,
   type ThemePreference,
 } from '@hisabsetu/constants';
@@ -19,6 +21,7 @@ export interface IUserProfile extends Document {
   theme: ThemePreference;
   dateFormat: string;
   timeFormat: '12h' | '24h';
+  firstDayOfWeek: FirstDayOfWeek;
   defaultWalletId?: mongoose.Types.ObjectId;
   notificationPreferences: {
     inAppEnabled: boolean;
@@ -54,6 +57,7 @@ const userProfileSchema = new Schema<IUserProfile>(
     theme: { type: String, enum: THEME_PREFERENCES, default: 'light' },
     dateFormat: { type: String, default: 'DD/MM/YYYY' },
     timeFormat: { type: String, enum: ['12h', '24h'], default: '12h' },
+    firstDayOfWeek: { type: String, enum: FIRST_DAY_OF_WEEK, default: 'monday' },
     defaultWalletId: { type: Schema.Types.ObjectId, ref: 'Wallet' },
     notificationPreferences: {
       inAppEnabled: { type: Boolean, default: true },

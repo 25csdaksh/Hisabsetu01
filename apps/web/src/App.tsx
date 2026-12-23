@@ -40,6 +40,11 @@ const DataManagementPage = lazy(() =>
     default: module.DataManagementPage,
   }))
 );
+const SettingsPage = lazy(() =>
+  import('@/pages/SettingsPage').then((module) => ({
+    default: module.SettingsPage,
+  }))
+);
 const ExpensesPage = lazy(() =>
   import('@/pages/ExpensesPage').then((module) => ({ default: module.ExpensesPage }))
 );
@@ -112,6 +117,7 @@ export function App() {
                   <Route path="/receipt-scanner" element={<ReceiptScannerPage />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
                   <Route path="/settings/data-management" element={<DataManagementPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
                 </Route>
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />

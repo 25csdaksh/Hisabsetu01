@@ -28,6 +28,7 @@ import { invitationRoutes } from './routes/invitation.routes.js';
 import { notificationRoutes } from './routes/notification.routes.js';
 import { receiptRoutes } from './routes/receipt.routes.js';
 import { reportRoutes } from './routes/report.routes.js';
+import { settingsRoutes } from './routes/settings.routes.js';
 import { walletRoutes } from './routes/wallet.routes.js';
 import { walletTransferRoutes } from './routes/walletTransfer.routes.js';
 
@@ -106,6 +107,7 @@ export function createApp() {
   app.use('/api/v1/notification-preferences', notificationPreferenceRoutes);
   app.use('/api/v1/exports', exportRoutes);
   app.use('/api/v1/backups', backupRoutes);
+  app.use('/api/v1/settings', settingsRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -70,10 +70,25 @@ export interface UserDTO {
   theme: ThemePreference;
   dateFormat: string;
   timeFormat: '12h' | '24h';
+  firstDayOfWeek?: 'sunday' | 'monday' | 'saturday';
   defaultWalletId?: string;
   notificationPreferences: UserNotificationPreferences;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SecurityEventDTO {
+  id: string;
+  eventType: string;
+  ipAddress?: string;
+  userAgent?: string;
+  createdAt: string;
+}
+
+export interface SettingsDTO {
+  user: UserDTO;
+  activeSessions: SessionDTO[];
+  recentSecurityEvents: SecurityEventDTO[];
 }
 
 export interface AuthTokensDTO {

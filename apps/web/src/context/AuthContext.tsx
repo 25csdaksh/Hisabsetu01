@@ -10,6 +10,7 @@ import {
 import type { UserDTO } from '@hisabsetu/shared';
 import { setAccessToken, setOnUnauthorized } from '@/services/apiClient';
 import { authApi } from '@/services/authApi';
+import { applyThemePreference } from '@/utils/theme';
 
 interface AuthContextValue {
   user: UserDTO | null;
@@ -37,6 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const refreshed = await authApi.refresh();
       setAccessToken(refreshed.accessToken);
       const { user: currentUser } = await authApi.getMe();
+      applyThemePreference(currentUser.theme);
       setUser(currentUser);
     } catch {
       clearAuth();
@@ -52,7 +54,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         setAccessToken(refreshed.accessToken);
         const { user: currentUser } = await authApi.getMe();
-        if (active) setUser(currentUser);
+        if (active) {
+          applyThemePreference(currentUser.theme);
+          setUser(currentUser);
+        }
       } catch {
         if (active) clearAuth();
       } finally {
@@ -66,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const setSessionUser = useCallback((nextUser: UserDTO, accessToken: string) => {
     setAccessToken(accessToken);
+    applyThemePreference(nextUser.theme);
     setUser(nextUser);
   }, []);
 

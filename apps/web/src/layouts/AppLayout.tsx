@@ -8,6 +8,7 @@ import {
   LogOut,
   Receipt,
   ScanLine,
+  Settings,
   ShieldCheck,
   Users,
   Wallet,
@@ -25,6 +26,7 @@ const navItems = [
   { to: '/wallets', label: 'Wallets', icon: Wallet, end: false },
   { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
   { to: '/settings/data-management', label: 'Data & Backup', icon: Database, end: false },
+  { to: '/settings', label: 'Settings', icon: Settings, end: true },
 ];
 
 export function AppLayout() {

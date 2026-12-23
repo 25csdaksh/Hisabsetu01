@@ -73,6 +73,7 @@ function toUserDTO(user: IUser, profile?: IUserProfile | null): UserDTO {
     theme: profile?.theme ?? 'light',
     dateFormat: profile?.dateFormat ?? 'DD/MM/YYYY',
     timeFormat: profile?.timeFormat ?? '12h',
+    firstDayOfWeek: profile?.firstDayOfWeek ?? 'monday',
     defaultWalletId: profile?.defaultWalletId?.toString(),
     notificationPreferences: {
       inAppEnabled: profile?.notificationPreferences?.inAppEnabled ?? true,
