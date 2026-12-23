@@ -5,10 +5,7 @@ import type {
   RestorePreviewDTO,
 } from '@hisabsetu/shared';
 import type { ExportFormat, ExportType } from '@hisabsetu/constants';
-import { apiRequest, getAccessToken } from './apiClient';
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? 'http://localhost:5000/api/v1';
+import { API_BASE_URL, apiRequest, getAccessToken } from './apiClient';
 
 async function downloadAuthenticatedBlob(path: string, fallbackName: string): Promise<void> {
   const token = getAccessToken();

@@ -1,7 +1,22 @@
 import type { ApiResponse } from '@hisabsetu/shared';
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? 'http://localhost:5000/api/v1';
+const REQUEST_TIMEOUT_MS = 15_000;
+
+export function resolveApiBaseUrl(
+  rawEnvUrl = import.meta.env.VITE_API_BASE_URL,
+  isProd = import.meta.env.PROD
+): string {
+  const trimmed = rawEnvUrl?.trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    return isProd ? '/api/v1' : 'http://localhost:5000/api/v1';
+  }
+  if (trimmed.endsWith('/api/v1')) {
+    return trimmed;
+  }
+  return `${trimmed}/api/v1`;
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
 
 let accessToken: string | null = null;
 let refreshPromise: Promise<string | null> | null = null;
@@ -32,12 +47,35 @@ export class ApiClientError extends Error {
   }
 }
 
+async function fetchWithTimeout(input: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiClientError(
+        408,
+        'REQUEST_TIMEOUT',
+        'Request timed out. The server took too long to respond. Please try again.'
+      );
+    }
+    throw new ApiClientError(
+      0,
+      'NETWORK_ERROR',
+      'Unable to connect to the server. Please check your connection and try again.'
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 async function refreshAccessToken(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      const res = await fetchWithTimeout(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -76,7 +114,7 @@ export async function apiRequest<T>(
     ...(customHeaders ?? {}),
   });
 
-  let response = await fetch(`${API_BASE_URL}${path}`, {
+  let response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
     ...rest,
     credentials: 'include',
     headers: makeHeaders(accessToken),
@@ -85,7 +123,7 @@ export async function apiRequest<T>(
   if (response.status === 401 && !skipAuthRefresh && !path.startsWith('/auth/refresh')) {
     const newToken = await refreshAccessToken();
     if (newToken) {
-      response = await fetch(`${API_BASE_URL}${path}`, {
+      response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
         ...rest,
         credentials: 'include',
         headers: makeHeaders(newToken),
@@ -98,10 +136,14 @@ export async function apiRequest<T>(
   const json = (await response.json().catch(() => null)) as ApiResponse<T> | null;
   if (!response.ok || !json || !json.success) {
     const err = json && !json.success ? json.error : null;
+    const safeMessage =
+      response.status === 503
+        ? 'Service is temporarily unavailable. Please try again in a moment.'
+        : (err?.message ?? `Request failed with status ${response.status}`);
     throw new ApiClientError(
       response.status,
       err?.code ?? 'REQUEST_FAILED',
-      err?.message ?? `Request failed with status ${response.status}`,
+      safeMessage,
       err?.details
     );
   }

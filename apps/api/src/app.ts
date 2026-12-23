@@ -3,6 +3,7 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
 import pinoHttp from 'pino-http';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
@@ -33,12 +34,25 @@ import { walletTransferRoutes } from './routes/walletTransfer.routes.js';
 export function createApp() {
   const app = express();
 
+  const allowedOrigins = env.CORS_ORIGIN.split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter((o) => o.length > 0 && o !== '*');
+
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(
     cors({
-      origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
+      origin(origin, callback) {
+        if (!origin) return callback(null, true);
+        const normalized = origin.replace(/\/+$/, '');
+        if (allowedOrigins.includes(normalized)) {
+          return callback(null, true);
+        }
+        return callback(null, false);
+      },
       credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Idempotency-Key', 'x-client-type'],
     })
   );
   app.use(compression());
@@ -54,16 +68,21 @@ export function createApp() {
     })
   );
 
-  app.get('/api/v1/health', (_req, res) => {
-    res.json({
-      success: true,
+  const healthHandler = (_req: express.Request, res: express.Response) => {
+    const dbConnected = mongoose.connection.readyState === 1;
+    res.status(dbConnected ? 200 : 503).json({
+      success: dbConnected,
       data: {
         service: 'hisabsetu-api',
-        status: 'ok',
+        status: dbConnected ? 'ok' : 'degraded',
+        database: dbConnected ? 'connected' : 'disconnected',
         timestamp: new Date().toISOString(),
       },
     });
-  });
+  };
+
+  app.get('/health', healthHandler);
+  app.get('/api/v1/health', healthHandler);
 
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/wallets', walletRoutes);
