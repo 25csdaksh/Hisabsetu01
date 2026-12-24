@@ -1,24 +1,17 @@
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
   Cell,
   Pie,
   PieChart,
   ResponsiveContainer,
   Tooltip,
-  XAxis,
-  YAxis,
 } from 'recharts';
 import { useNavigate } from 'react-router-dom';
-import { formatCurrency, fromMinorUnits } from '@hisabsetu/calculations';
+import { formatCurrency } from '@hisabsetu/calculations';
 import { getCategoryColor, type CurrencyCode } from '@hisabsetu/constants';
 import type { CombinedCategoryAnalyticsItemDTO, WalletAnalyticsItemDTO } from '@hisabsetu/shared';
-import type { DatePreset, TrendGranularity } from '@hisabsetu/validation';
+import type { DatePreset } from '@hisabsetu/validation';
 import { dashboardApi } from '@/services/dashboardApi';
 
 function CategoryTooltip({
@@ -66,7 +59,6 @@ export function WalletAnalyticsSection({ wallets }: { wallets: WalletAnalyticsIt
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [preset, setPreset] = useState<DatePreset>('this_month');
-  const [granularity, setGranularity] = useState<TrendGranularity>('daily');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
   const [selectedCurrency, setSelectedCurrency] = useState<string>('');
@@ -87,7 +79,6 @@ export function WalletAnalyticsSection({ wallets }: { wallets: WalletAnalyticsIt
       {
         walletIds: effectiveSelectedIds,
         preset,
-        granularity,
         customStart: preset === 'custom' ? customStart : undefined,
         customEnd: preset === 'custom' ? customEnd : undefined,
         currency: selectedCurrency || undefined,
@@ -97,7 +88,7 @@ export function WalletAnalyticsSection({ wallets }: { wallets: WalletAnalyticsIt
       dashboardApi.getWalletAnalytics({
         walletIds: effectiveSelectedIds,
         preset,
-        granularity,
+        granularity: 'daily',
         startDate: preset === 'custom' ? customStart || undefined : undefined,
         endDate: preset === 'custom' ? customEnd || undefined : undefined,
         currency: selectedCurrency || undefined,
@@ -138,10 +129,6 @@ export function WalletAnalyticsSection({ wallets }: { wallets: WalletAnalyticsIt
   }
 
   const activeCurrency: CurrencyCode = data?.activeCurrency ?? activeWallets[0].currency;
-  const chartTrendData = (data?.trendPoints ?? []).map((p) => ({
-    ...p,
-    amount: fromMinorUnits(p.totalMinor, p.currency),
-  }));
 
   return (
     <section className="hs-sheet rounded-3xl p-5 shadow-card sm:p-6">
@@ -189,21 +176,6 @@ export function WalletAnalyticsSection({ wallets }: { wallets: WalletAnalyticsIt
               />
             </>
           )}
-
-          <div className="flex rounded-xl border border-border bg-surface p-0.5 text-xs">
-            {(['daily', 'weekly', 'monthly', 'yearly'] as TrendGranularity[]).map((g) => (
-              <button
-                key={g}
-                type="button"
-                onClick={() => setGranularity(g)}
-                className={`rounded-lg px-2.5 py-1 font-medium capitalize transition-colors ${
-                  granularity === g ? 'hs-pill-active' : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                {g}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
@@ -320,24 +292,23 @@ export function WalletAnalyticsSection({ wallets }: { wallets: WalletAnalyticsIt
               No personal expenses found for the selected wallet(s) and date range.
             </div>
           ) : (
-            <div className="mt-5 grid gap-4 lg:grid-cols-12">
-              {/* 1. Category-wise Donut Chart (Merged across selected wallets) */}
-              <div className="rounded-2xl border border-border bg-background/40 p-4 lg:col-span-5">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-heading text-sm font-bold text-ink">
-                    Category Distribution
-                  </h3>
-                  <span className="text-[10px] text-ink-muted">Click slice to filter</span>
-                </div>
-                <div className="mt-2 h-56">
+            <div className="mt-5 rounded-2xl border border-border bg-background/40 p-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-heading text-sm font-bold text-ink">
+                  Category Distribution
+                </h3>
+                <span className="text-[10px] text-ink-muted">Click slice or row to filter</span>
+              </div>
+              <div className="mt-3 grid items-center gap-6 lg:grid-cols-12">
+                <div className="h-60 lg:col-span-5">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
                         data={data?.categoryBreakdown ?? []}
                         dataKey="totalMinor"
                         nameKey="category"
-                        innerRadius={48}
-                        outerRadius={80}
+                        innerRadius={52}
+                        outerRadius={86}
                         paddingAngle={2}
                         onClick={(entry: CombinedCategoryAnalyticsItemDTO) =>
                           handleCategoryClick(entry.category)
@@ -357,13 +328,13 @@ export function WalletAnalyticsSection({ wallets }: { wallets: WalletAnalyticsIt
                 </div>
 
                 {/* Clickable Legend */}
-                <div className="mt-2 grid max-h-36 gap-1.5 overflow-y-auto pr-1 text-xs">
+                <div className="grid max-h-60 gap-2 overflow-y-auto pr-1 text-xs lg:col-span-7">
                   {(data?.categoryBreakdown ?? []).map((item) => (
                     <button
                       key={item.category}
                       type="button"
                       onClick={() => handleCategoryClick(item.category)}
-                      className="flex items-center justify-between gap-2 rounded-lg px-2 py-1 text-left transition-colors hover:bg-surface-muted"
+                      className="flex items-center justify-between gap-2 rounded-xl border border-border/60 bg-surface px-3 py-2 text-left transition-colors hover:bg-surface-muted"
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <span
@@ -377,98 +348,6 @@ export function WalletAnalyticsSection({ wallets }: { wallets: WalletAnalyticsIt
                       </span>
                     </button>
                   ))}
-                </div>
-              </div>
-
-              {/* 2. Trend Area Chart */}
-              <div className="rounded-2xl border border-border bg-background/40 p-4 lg:col-span-7">
-                <h3 className="font-heading text-sm font-bold text-ink">
-                  Expense Trend ({activeCurrency})
-                </h3>
-                <div className="mt-3 h-52">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={chartTrendData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                      <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                      <YAxis tick={{ fontSize: 11 }} />
-                      <Tooltip
-                        formatter={(value: number) => [
-                          `${activeCurrency} ${value.toFixed(2)}`,
-                          'Expenses',
-                        ]}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="amount"
-                        stroke="#2563EB"
-                        fill="#2563EB"
-                        fillOpacity={0.15}
-                        strokeWidth={2}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-
-                {/* 3. Category or Wallet Comparison Bar Chart */}
-                <h3 className="mt-4 font-heading text-sm font-bold text-ink">
-                  {(data?.walletComparison.length ?? 0) > 1
-                    ? 'Wallet Comparison'
-                    : 'Category Comparison'}
-                </h3>
-                <div className="mt-2 h-44">
-                  <ResponsiveContainer width="100%" height="100%">
-                    {(data?.walletComparison.length ?? 0) > 1 ? (
-                      <BarChart
-                        data={(data?.walletComparison ?? []).map((wc) => ({
-                          name: wc.walletName,
-                          amount: fromMinorUnits(wc.totalMinor, wc.currency),
-                          walletId: wc.walletId,
-                        }))}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                        <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                        <YAxis tick={{ fontSize: 11 }} />
-                        <Tooltip
-                          formatter={(value: number) => [
-                            `${activeCurrency} ${value.toFixed(2)}`,
-                            'Total',
-                          ]}
-                        />
-                        <Bar
-                          dataKey="amount"
-                          fill="#10B981"
-                          radius={[6, 6, 0, 0]}
-                          className="cursor-pointer"
-                          onClick={(barData: { walletId?: string }) => {
-                            if (barData.walletId) navigate(`/expenses?walletId=${barData.walletId}`);
-                          }}
-                        />
-                      </BarChart>
-                    ) : (
-                      <BarChart
-                        data={(data?.categoryBreakdown ?? []).map((c) => ({
-                          name: c.category,
-                          amount: fromMinorUnits(c.totalMinor, c.currency),
-                          color: c.color,
-                        }))}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                        <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                        <YAxis tick={{ fontSize: 11 }} />
-                        <Tooltip
-                          formatter={(value: number) => [
-                            `${activeCurrency} ${value.toFixed(2)}`,
-                            'Total',
-                          ]}
-                        />
-                        <Bar dataKey="amount" radius={[6, 6, 0, 0]}>
-                          {(data?.categoryBreakdown ?? []).map((c) => (
-                            <Cell key={c.category} fill={c.color} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    )}
-                  </ResponsiveContainer>
                 </div>
               </div>
             </div>
