@@ -148,4 +148,36 @@ describe('Web API Client Session Restoration & Single-Flight Refresh', () => {
     expect(refreshCalls).toBe(1);
     expect(onUnauth).not.toHaveBeenCalled();
   });
+
+  it('retries with cache: no-store when receiving an unexpected 304 and returns valid user data', async () => {
+    setAccessToken('valid-token');
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(null, { status: 304 }))
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, data: { user: { id: 'u1' } } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const res = await apiRequest<{ user: { id: string } }>('/auth/me');
+    expect(res.user.id).toBe('u1');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][1]).toMatchObject({ cache: 'no-store' });
+  });
+
+  it('throws recoverable 502 UNEXPECTED_304 instead of 401 when 304 persists', async () => {
+    setAccessToken('valid-token');
+    const onUnauth = vi.fn();
+    setOnUnauthorized(onUnauth);
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 304 })));
+
+    await expect(apiRequest('/auth/me')).rejects.toMatchObject({
+      status: 502,
+      code: 'UNEXPECTED_304',
+    });
+    expect(onUnauth).not.toHaveBeenCalled();
+  });
 });

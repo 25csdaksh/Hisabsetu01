@@ -85,7 +85,10 @@ export const authApi = {
   },
 
   getMe(options?: { timeoutMs?: number; signal?: AbortSignal; skipAuthRefresh?: boolean }) {
-    return apiRequest<{ user: UserDTO }>('/auth/me', options);
+    return apiRequest<{ user: UserDTO }>('/auth/me', {
+      ...options,
+      cache: 'no-store',
+    });
   },
 
   getSessions() {

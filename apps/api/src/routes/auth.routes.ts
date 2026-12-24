@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type NextFunction, type Request, type Response } from 'express';
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -14,6 +14,31 @@ import { validateBody } from '../middleware/validate.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 const router = Router();
+
+/**
+ * Prevent browsers/proxies from caching or issuing conditional 304 responses
+ * on sensitive authentication endpoints (/auth/me, /auth/refresh, /auth/sessions, etc.).
+ */
+function noStoreAuthHeaders(req: Request, res: Response, next: NextFunction): void {
+  delete req.headers['if-none-match'];
+  delete req.headers['if-modified-since'];
+
+  res.setHeader('Cache-Control', 'no-store, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Vary', 'Authorization, Cookie');
+
+  const originalSetHeader = res.setHeader.bind(res);
+  res.setHeader = ((name: string, value: number | string | readonly string[]) => {
+    if (name.toLowerCase() === 'etag') {
+      return res;
+    }
+    return originalSetHeader(name, value);
+  }) as typeof res.setHeader;
+
+  next();
+}
+
+router.use(noStoreAuthHeaders);
 
 router.post(
   '/register',

@@ -145,7 +145,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               return;
             }
 
-            if (timedOut || (err instanceof ApiClientError && (err.status === 0 || err.status === 408 || err.status >= 500))) {
+            if (
+              timedOut ||
+              (err instanceof ApiClientError &&
+                (err.status === 0 || err.status === 304 || err.status === 408 || err.status >= 500))
+            ) {
               const msg = timedOut
                 ? 'Session restoration timed out. Please check your connection and retry.'
                 : err instanceof Error

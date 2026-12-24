@@ -113,4 +113,60 @@ describe('Persistent Login & Remember This Device', () => {
     const rotatedCookie = refreshRes.headers['set-cookie']?.[0] ?? '';
     expect(rotatedCookie).not.toContain('Max-Age=');
   });
+
+  it('prevents HTTP 304 caching on /auth/me and /auth/refresh while preserving public /health ETag', async () => {
+    const app = createApp();
+    await registerAndVerify(app, 'nocache@hisabsetu.app');
+
+    const loginRes = await request(app).post('/api/v1/auth/login').send({
+      email: 'nocache@hisabsetu.app',
+      password: 'StrongPassword123!',
+      rememberDevice: true,
+    });
+    expect(loginRes.status).toBe(200);
+    expect(loginRes.headers['cache-control']).toContain('no-store');
+    expect(loginRes.headers['cache-control']).toContain('private');
+    expect(loginRes.headers.etag).toBeUndefined();
+
+    const cookieHeader = (loginRes.headers['set-cookie']?.[0] ?? '').split(';')[0];
+
+    const refreshRes = await request(app)
+      .post('/api/v1/auth/refresh')
+      .set('Cookie', cookieHeader);
+    expect(refreshRes.status).toBe(200);
+    expect(refreshRes.headers['cache-control']).toContain('no-store');
+    expect(refreshRes.headers['cache-control']).toContain('private');
+    expect(refreshRes.headers.etag).toBeUndefined();
+
+    const freshToken = refreshRes.body.data.accessToken as string;
+
+    // First /auth/me request
+    const me1 = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${freshToken}`);
+    expect(me1.status).toBe(200);
+    expect(me1.headers['cache-control']).toContain('no-store');
+    expect(me1.headers['cache-control']).toContain('private');
+    expect(me1.headers.etag).toBeUndefined();
+    expect(me1.body.data.user.email).toBe('nocache@hisabsetu.app');
+
+    // Second /auth/me request with conditional headers must NEVER return 304
+    const me2 = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', `Bearer ${freshToken}`)
+      .set('If-None-Match', 'W/"123-abc"')
+      .set('If-Modified-Since', new Date().toUTCString());
+    expect(me2.status).toBe(200);
+    expect(me2.body.data.user.email).toBe('nocache@hisabsetu.app');
+
+    // Invalid token still returns 401
+    const badMe = await request(app)
+      .get('/api/v1/auth/me')
+      .set('Authorization', 'Bearer invalid-token');
+    expect(badMe.status).toBe(401);
+
+    // Public /health endpoint still keeps Express ETag behavior
+    const healthRes = await request(app).get('/health');
+    expect(healthRes.headers.etag).toBeDefined();
+  });
 });

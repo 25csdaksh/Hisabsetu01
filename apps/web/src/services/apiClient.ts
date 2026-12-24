@@ -225,6 +225,31 @@ export async function apiRequest<T>(
     }
   }
 
+  if (response.status === 304) {
+    // Retry once bypassing browser conditional cache in case an intermediary/cache returned 304
+    response = await fetchWithTimeout(
+      `${API_BASE_URL}${path}`,
+      {
+        ...rest,
+        cache: 'no-store',
+        credentials: 'include',
+        headers: {
+          ...makeHeaders(accessToken),
+          'Cache-Control': 'no-store',
+          Pragma: 'no-cache',
+        },
+      },
+      timeoutMs
+    );
+    if (response.status === 304) {
+      throw new ApiClientError(
+        502,
+        'UNEXPECTED_304',
+        'Server returned a cached 304 response without data. Please retry.'
+      );
+    }
+  }
+
   const json = (await response.json().catch(() => null)) as ApiResponse<T> | null;
   if (!response.ok || !json || !json.success) {
     const err = json && !json.success ? json.error : null;
