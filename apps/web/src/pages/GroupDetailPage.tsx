@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Archive, CheckCircle2, Plus, RotateCcw, Trash2, UserPlus, X } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -55,6 +55,12 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
     queryKey: ['group', groupId, 'activity'],
     queryFn: () => groupApi.getActivity(groupId),
     enabled: Boolean(groupId) && tab === 'activity',
+  });
+
+  const invitationsQuery = useQuery({
+    queryKey: ['group', groupId, 'invitations'],
+    queryFn: () => groupApi.listGroupInvitations(groupId),
+    enabled: Boolean(groupId) && (tab === 'members' || tab === 'overview'),
   });
 
   const invalidateGroup = async () => {
@@ -189,31 +195,66 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
 
       {/* Tab Content */}
       {tab === 'overview' && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl bg-primary p-5 text-white dark:text-navy-deep shadow-card">
-            <p className="text-xs uppercase tracking-wider text-emerald-100">Total Group Expenses</p>
-            <p className="mt-2 font-heading text-2xl font-bold">
-              {formatCurrency(summary?.totalExpensesMinor ?? 0, group.currency)}
-            </p>
-            <p className="mt-1 text-xs text-emerald-100">{summary?.expenseCount ?? 0} expenses</p>
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="hs-navy-card rounded-2xl p-5 shadow-card">
+              <p className="text-xs uppercase tracking-wider text-[#9DB9DC]">Total Group Expenses</p>
+              <p className="mt-2 font-heading text-2xl font-bold tabular-nums">
+                {formatCurrency(summary?.totalExpensesMinor ?? 0, group.currency)}
+              </p>
+              <p className="mt-1 text-xs text-slate-300">{summary?.expenseCount ?? 0} expenses</p>
+            </div>
+            <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
+              <p className="text-xs uppercase tracking-wider text-ink-muted">Total Settled</p>
+              <p className="mt-2 font-heading text-2xl font-bold text-ink tabular-nums">
+                {formatCurrency(summary?.totalSettlementsMinor ?? 0, group.currency)}
+              </p>
+              <p className="mt-1 text-xs text-ink-muted">
+                {summary?.settlementCount ?? 0} settlements
+              </p>
+            </div>
+            <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
+              <p className="text-xs uppercase tracking-wider text-ink-muted">Outstanding</p>
+              <p className="mt-2 font-heading text-2xl font-bold text-ink tabular-nums">
+                {formatCurrency(summary?.outstandingTotalMinor ?? 0, group.currency)}
+              </p>
+              <p className="mt-1 text-xs text-ink-muted">
+                {summary?.suggestions.length ?? 0} suggested transfers
+              </p>
+            </div>
           </div>
+
           <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-            <p className="text-xs uppercase tracking-wider text-ink-muted">Total Settled</p>
-            <p className="mt-2 font-heading text-2xl font-bold text-ink">
-              {formatCurrency(summary?.totalSettlementsMinor ?? 0, group.currency)}
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              {summary?.settlementCount ?? 0} settlements
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-            <p className="text-xs uppercase tracking-wider text-ink-muted">Outstanding</p>
-            <p className="mt-2 font-heading text-2xl font-bold text-ink">
-              {formatCurrency(summary?.outstandingTotalMinor ?? 0, group.currency)}
-            </p>
-            <p className="mt-1 text-xs text-ink-muted">
-              {summary?.suggestions.length ?? 0} suggested transfers
-            </p>
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-base font-bold text-ink">
+                Members ({group.members.length})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setTab('members')}
+                className="text-xs font-semibold text-primary hover:underline"
+              >
+                Manage members →
+              </button>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {group.members.map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-background/60 p-3"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#11161A] text-xs font-bold text-[#A3F738]">
+                    {m.fullName.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-ink">{m.fullName}</p>
+                    <p className="truncate text-xs text-ink-muted">
+                      {m.email} • {m.role}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -432,6 +473,35 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
               </div>
             ))}
           </div>
+
+          {isAdmin && (invitationsQuery.data?.invitations ?? []).filter((i) => i.status === 'pending').length > 0 && (
+            <div className="mt-6 border-t border-border pt-4">
+              <h3 className="text-sm font-semibold text-ink">Pending Invitations</h3>
+              <div className="mt-2 divide-y divide-border">
+                {(invitationsQuery.data?.invitations ?? [])
+                  .filter((i) => i.status === 'pending')
+                  .map((inv) => (
+                    <div key={inv.id} className="flex items-center justify-between py-2.5 text-xs">
+                      <div>
+                        <p className="font-medium text-ink">{inv.inviteeEmail}</p>
+                        <p className="text-ink-muted">
+                          Invited {new Date(inv.createdAt).toLocaleDateString()} • Pending acceptance
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void groupApi.revokeInvitation(groupId, inv.id).then(invalidateGroup)
+                        }
+                        className="rounded-lg border border-red-200 px-2.5 py-1 font-medium text-red-600"
+                      >
+                        Revoke
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
