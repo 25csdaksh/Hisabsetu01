@@ -168,10 +168,12 @@ export async function apiRequest<T>(
   const json = (await response.json().catch(() => null)) as ApiResponse<T> | null;
   if (!response.ok || !json || !json.success) {
     const err = json && !json.success ? json.error : null;
-    const safeMessage =
-      response.status === 503
-        ? 'Service is temporarily unavailable. Please try again in a moment.'
-        : (err?.message ?? `Request failed with status ${response.status}`);
+    let safeMessage = err?.message ?? `Request failed with status ${response.status}`;
+    if (response.status === 502 || response.status === 503) {
+      safeMessage = 'Service is temporarily unavailable. Please try again in a moment.';
+    } else if (response.status === 429 && !err?.message) {
+      safeMessage = 'Too many requests. Please wait a moment and try again.';
+    }
     throw new ApiClientError(
       response.status,
       err?.code ?? 'REQUEST_FAILED',

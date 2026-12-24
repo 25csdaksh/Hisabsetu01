@@ -28,12 +28,16 @@ afterAll(async () => {
 });
 
 describe('Signup & Readiness Regression Tests', () => {
-  it('GET /health returns 200 ok when MongoDB is connected', async () => {
+  it('GET /health returns 200 ok when MongoDB is connected and 404 on unknown routes', async () => {
     const res = await request(app).get('/health');
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.status).toBe('ok');
     expect(res.body.data.database).toBe('connected');
+
+    const notFound = await request(app).get('/api/v1/non-existent');
+    expect(notFound.status).toBe(404);
+    expect(notFound.body.error.code).toBe('NOT_FOUND');
   });
 
   it('registers user and profile cleanly even when BREVO_API_KEY is not configured, without marking email verified', async () => {

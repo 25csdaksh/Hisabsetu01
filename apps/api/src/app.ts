@@ -88,6 +88,20 @@ export function createApp() {
   app.get('/health', healthHandler);
   app.get('/api/v1/health', healthHandler);
 
+  // Reject API requests cleanly with 503 if MongoDB is disconnected
+  app.use('/api/v1', (req, res, next) => {
+    if (req.path === '/health' || mongoose.connection.readyState === 1) {
+      return next();
+    }
+    res.status(503).json({
+      success: false,
+      error: {
+        code: 'DATABASE_UNAVAILABLE',
+        message: 'Database is temporarily unavailable. Please try again in a moment.',
+      },
+    });
+  });
+
   app.use('/api/v1/auth', authRoutes);
   app.use('/api/v1/wallets', walletRoutes);
   app.use('/api/v1/expenses', expenseRoutes);

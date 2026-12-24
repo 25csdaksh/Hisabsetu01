@@ -42,10 +42,25 @@ describe('API Health, CORS & Connectivity', () => {
     expect(disallowed.headers['access-control-allow-origin']).toBeUndefined();
   });
 
-  it('returns 404 JSON error for unknown endpoints', async () => {
-    const res = await request(app).get('/api/v1/non-existent');
-    expect(res.status).toBe(404);
+  it('returns 503 DATABASE_UNAVAILABLE on /api/v1 routes when database is disconnected', async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({
+      email: 'test@hisabsetu.app',
+      password: 'StrongPassword123!',
+    });
+    expect(res.status).toBe(503);
     expect(res.body.success).toBe(false);
-    expect(res.body.error.code).toBe('NOT_FOUND');
+    expect(res.body.error.code).toBe('DATABASE_UNAVAILABLE');
+  });
+
+  it('handles OPTIONS preflight for login, refresh, and me', async () => {
+    for (const path of ['/api/v1/auth/login', '/api/v1/auth/refresh', '/api/v1/auth/me']) {
+      const res = await request(app)
+        .options(path)
+        .set('Origin', 'http://localhost:5174')
+        .set('Access-Control-Request-Method', 'POST');
+      expect(res.status).toBe(204);
+      expect(res.headers['access-control-allow-origin']).toBe('http://localhost:5174');
+      expect(res.headers['access-control-allow-credentials']).toBe('true');
+    }
   });
 });
