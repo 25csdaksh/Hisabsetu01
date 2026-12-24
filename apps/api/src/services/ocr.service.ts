@@ -148,6 +148,7 @@ export function parseReceiptText(rawText: string, ocrConfidence = 75): ParsedRec
 }
 
 const workerCache = new Map<OcrLanguage, Promise<Worker>>();
+const workerQueues = new Map<OcrLanguage, Promise<unknown>>();
 
 async function getOcrWorker(language: OcrLanguage): Promise<Worker> {
   const existing = workerCache.get(language);
@@ -161,16 +162,47 @@ async function getOcrWorker(language: OcrLanguage): Promise<Worker> {
   return created;
 }
 
+function enqueueForLanguage<T>(language: OcrLanguage, task: () => Promise<T>): Promise<T> {
+  const prev = workerQueues.get(language) ?? Promise.resolve();
+  const next = prev.catch(() => undefined).then(task);
+  const tracked = next.catch(() => undefined);
+  workerQueues.set(language, tracked);
+  return next;
+}
+
+export async function terminateOcrWorkers(): Promise<void> {
+  const entries = Array.from(workerCache.entries());
+  workerCache.clear();
+  workerQueues.clear();
+  await Promise.allSettled(
+    entries.map(async ([, workerPromise]) => {
+      const worker = await workerPromise.catch(() => null);
+      if (worker) {
+        await worker.terminate();
+      }
+    })
+  );
+}
+
 export const ocrService = {
   async extractText(
     buffer: Buffer,
     language: OcrLanguage = 'eng'
   ): Promise<{ text: string; confidence: number }> {
-    const worker = await getOcrWorker(language);
-    const result = await worker.recognize(buffer);
-    return {
-      text: result.data.text ?? '',
-      confidence: result.data.confidence ?? 0,
-    };
+    return enqueueForLanguage(language, async () => {
+      const worker = await getOcrWorker(language);
+      try {
+        const result = await worker.recognize(buffer);
+        return {
+          text: result.data.text ?? '',
+          confidence: result.data.confidence ?? 0,
+        };
+      } catch (err) {
+        // Evict and terminate potentially corrupted worker so next scan recovers cleanly
+        workerCache.delete(language);
+        await worker.terminate().catch(() => undefined);
+        throw err;
+      }
+    });
   },
 };

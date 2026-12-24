@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Edit2, Plus, Search, Trash2 } from 'lucide-react';
 import { formatCurrency } from '@hisabsetu/calculations';
@@ -43,17 +43,20 @@ export function ExpensesPage() {
       'expenses',
       { page, search: debouncedSearch, category, walletId, paymentMethod, sortBy, sortOrder },
     ],
-    queryFn: () =>
-      financeApi.listExpenses({
-        page,
-        limit: 15,
-        search: debouncedSearch || undefined,
-        category: category || undefined,
-        walletId: walletId || undefined,
-        paymentMethod: paymentMethod || undefined,
-        sortBy,
-        sortOrder,
-      }),
+    queryFn: ({ signal }) =>
+      financeApi.listExpenses(
+        {
+          page,
+          limit: 15,
+          search: debouncedSearch || undefined,
+          category: category || undefined,
+          walletId: walletId || undefined,
+          paymentMethod: paymentMethod || undefined,
+          sortBy,
+          sortOrder,
+        },
+        signal
+      ),
   });
 
   const deleteMutation = useMutation({
@@ -63,6 +66,8 @@ export function ExpensesPage() {
         queryClient.invalidateQueries({ queryKey: ['expenses'] }),
         queryClient.invalidateQueries({ queryKey: ['wallets'] }),
         queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
+        queryClient.invalidateQueries({ queryKey: ['reports'] }),
       ]);
     },
   });

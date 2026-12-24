@@ -42,12 +42,14 @@ export const mobileFinanceApi = {
     return mobileApiRequest<{ wallet: WalletDTO }>(`/wallets/${id}/archive`, { method: 'PATCH' });
   },
 
-  listExpenses(params: Record<string, string | number | undefined> = {}) {
+  listExpenses(params: Record<string, string | number | undefined> = {}, signal?: AbortSignal) {
     const qs = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== '') qs.set(k, String(v));
     });
-    return mobileApiRequest<PaginatedResponse<ExpenseDTO>>(`/expenses?${qs.toString()}`);
+    return mobileApiRequest<PaginatedResponse<ExpenseDTO>>(`/expenses?${qs.toString()}`, {
+      signal,
+    });
   },
 
   createExpense(payload: {

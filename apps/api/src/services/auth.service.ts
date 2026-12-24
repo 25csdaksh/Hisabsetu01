@@ -478,6 +478,7 @@ export const authService = {
         { tokenFamilyId: session.tokenFamilyId, revokedAt: { $exists: false } },
         { $set: { revokedAt: new Date() } }
       );
+      invalidateAuthCache(session.userId.toString());
       await recordSecurityEvent({
         userId: session.userId,
         eventType: 'refresh_reuse_detected',
@@ -531,6 +532,7 @@ export const authService = {
         { tokenFamilyId: session.tokenFamilyId, revokedAt: { $exists: false } },
         { $set: { revokedAt: new Date() } }
       );
+      invalidateAuthCache(session.userId.toString());
       throw new UnauthorizedError('Concurrent refresh detected; please sign in again');
     }
 
@@ -666,6 +668,7 @@ export const authService = {
         { session: session ?? undefined }
       );
     });
+    invalidateAuthCache(user._id.toString());
 
     await recordSecurityEvent({
       userId: user._id,
@@ -740,6 +743,8 @@ export const authService = {
     if (!session) {
       throw new NotFoundError('Active session not found');
     }
+
+    invalidateAuthCache(userId, sessionId);
 
     await recordSecurityEvent({
       userId,

@@ -306,6 +306,7 @@ export const settingsService = {
         { $set: { revokedAt: new Date() } },
         { session: session ?? undefined }
       );
+      invalidateAuthCache(userId);
 
       await SecurityEventModel.create(
         [
@@ -626,6 +627,7 @@ export const settingsService = {
         { $set: { revokedAt: new Date() } },
         opts
       );
+      invalidateAuthCache(userId);
 
       await Promise.all([
         UserProfileModel.deleteOne({ userId: user._id }, opts),

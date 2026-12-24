@@ -25,6 +25,18 @@ interface CachedAuthEntry {
 const AUTH_CACHE_TTL_MS = 15_000;
 const AUTH_CACHE_MAX_ENTRIES = 5_000;
 const authCache = new Map<string, CachedAuthEntry>();
+let authCacheEnabled = env.NODE_ENV !== 'test';
+
+export function setAuthCacheEnabledForTests(enabled: boolean): void {
+  authCacheEnabled = enabled;
+  if (!enabled) {
+    authCache.clear();
+  }
+}
+
+export function getAuthCacheSizeForTests(): number {
+  return authCache.size;
+}
 
 export function invalidateAuthCache(userId: string, sessionId?: string): void {
   if (sessionId) {
@@ -58,7 +70,7 @@ export async function requireAuth(
     const payload = verifyAccessToken(token);
     const cacheKey = `${payload.sub}:${payload.sid}`;
 
-    if (env.NODE_ENV !== 'test') {
+    if (authCacheEnabled) {
       const cached = authCache.get(cacheKey);
       if (cached && cached.expiresAtMs > Date.now()) {
         req.auth = {
@@ -92,7 +104,7 @@ export async function requireAuth(
       throw new UnauthorizedError('Session has been revoked or expired');
     }
 
-    if (env.NODE_ENV !== 'test') {
+    if (authCacheEnabled) {
       if (authCache.size >= AUTH_CACHE_MAX_ENTRIES) {
         const firstKey = authCache.keys().next().value;
         if (firstKey) authCache.delete(firstKey);

@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { UserDTO } from '@hisabsetu/shared';
 import { setMobileAccessToken, setMobileOnUnauthorized } from '@/services/apiClient';
 import { mobileAuthApi } from '@/services/authApi';
@@ -23,14 +24,16 @@ interface MobileAuthContextValue {
 const MobileAuthContext = createContext<MobileAuthContextValue | null>(null);
 
 export function MobileAuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<UserDTO | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const clearSession = useCallback(async () => {
     setMobileAccessToken(null);
     await secureStorage.clearRefreshToken();
+    queryClient.clear();
     setUser(null);
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     setMobileOnUnauthorized(() => {

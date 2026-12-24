@@ -3,6 +3,7 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { startExportScheduler, stopExportScheduler } from './jobs/exportScheduler.js';
 import { startReminderScheduler, stopReminderScheduler } from './jobs/reminderScheduler.js';
+import { terminateOcrWorkers } from './services/ocr.service.js';
 import { createApp } from './app.js';
 
 async function bootstrap() {
@@ -56,7 +57,7 @@ async function bootstrap() {
     stopReminderScheduler();
     stopExportScheduler();
     server.close(async () => {
-      await disconnectDatabase();
+      await Promise.allSettled([terminateOcrWorkers(), disconnectDatabase()]);
       process.exit(0);
     });
   }

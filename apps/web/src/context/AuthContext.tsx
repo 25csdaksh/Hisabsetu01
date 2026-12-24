@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { UserDTO } from '@hisabsetu/shared';
 import { ApiClientError, setAccessToken, setOnUnauthorized } from '@/services/apiClient';
 import { authApi } from '@/services/authApi';
@@ -26,15 +27,17 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<UserDTO | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
   const clearAuth = useCallback(() => {
     setAccessToken(null);
+    queryClient.clear();
     setUser(null);
     setConnectionError(null);
-  }, []);
+  }, [queryClient]);
 
   const refreshSession = useCallback(async () => {
     setConnectionError(null);

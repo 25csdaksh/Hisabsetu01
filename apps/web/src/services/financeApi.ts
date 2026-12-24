@@ -64,12 +64,12 @@ export const financeApi = {
   },
 
   // Expenses
-  listExpenses(params: Record<string, string | number | undefined>) {
+  listExpenses(params: Record<string, string | number | undefined>, signal?: AbortSignal) {
     const qs = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
       if (v !== undefined && v !== '') qs.set(k, String(v));
     });
-    return apiRequest<PaginatedResponse<ExpenseDTO>>(`/expenses?${qs.toString()}`);
+    return apiRequest<PaginatedResponse<ExpenseDTO>>(`/expenses?${qs.toString()}`, { signal });
   },
 
   createExpense(payload: {

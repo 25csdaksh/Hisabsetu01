@@ -33,8 +33,8 @@ export default function MobileExpensesScreen() {
 
   const expensesQuery = useQuery({
     queryKey: ['mobile-expenses', { search: debouncedSearch }],
-    queryFn: () =>
-      mobileFinanceApi.listExpenses({ search: debouncedSearch || undefined, limit: 30 }),
+    queryFn: ({ signal }) =>
+      mobileFinanceApi.listExpenses({ search: debouncedSearch || undefined, limit: 30 }, signal),
   });
 
   const invalidate = async () => {
