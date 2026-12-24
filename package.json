@@ -9,7 +9,7 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build:packages && npm run build --workspace=@hisabsetu/api --workspace=@hisabsetu/web",
     "build:packages": "npm run build --workspace=@hisabsetu/constants --workspace=@hisabsetu/shared --workspace=@hisabsetu/calculations --workspace=@hisabsetu/validation",
     "dev:api": "npm run dev --workspace=@hisabsetu/api",
     "dev:web": "npm run dev --workspace=@hisabsetu/web",
