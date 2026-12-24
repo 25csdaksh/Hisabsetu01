@@ -53,6 +53,29 @@
   }
 }
 
+.hs-sidebar {
+  background-color: #14243d;
+  color: #ffffff;
+  border-color: #243b5a;
+}
+
+.hs-sidebar-active {
+  background-color: #243b5a;
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(157, 185, 220, 0.35);
+}
+
+.hs-navy-card {
+  background-color: #14243d;
+  color: #ffffff;
+}
+
+.dark .hs-navy-card {
+  background-color: #1c3152;
+  color: #f4f7fb;
+  border: 1px solid #2c466d;
+}
+
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }

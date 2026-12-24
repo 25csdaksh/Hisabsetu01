@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
@@ -8,6 +8,7 @@ import {
   Home,
   LogOut,
   Menu,
+  Monitor,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
@@ -21,10 +22,15 @@ import {
   X,
 } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import type { ThemePreference } from '@hisabsetu/constants';
 import { useAuth } from '@/context/AuthContext';
 import { notificationApi } from '@/services/notificationApi';
 import { settingsApi } from '@/services/settingsApi';
-import { applyThemePreference } from '@/utils/theme';
+import {
+  applyThemePreference,
+  getStoredThemePreference,
+  subscribeSystemTheme,
+} from '@/utils/theme';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: Home, end: true },
@@ -64,6 +70,20 @@ export function AppLayout() {
   const queryClient = useQueryClient();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeTheme, setActiveTheme] = useState<ThemePreference>(
+    () => user?.theme ?? getStoredThemePreference()
+  );
+
+  useEffect(() => {
+    if (user?.theme) {
+      setActiveTheme(user.theme);
+      applyThemePreference(user.theme);
+    }
+  }, [user?.theme]);
+
+  useEffect(() => {
+    return subscribeSystemTheme(() => setActiveTheme('system'));
+  }, []);
 
   const unreadQuery = useQuery({
     queryKey: ['notifications', 'unread-count'],
@@ -72,15 +92,18 @@ export function AppLayout() {
   });
   const unreadCount = unreadQuery.data?.count ?? 0;
 
-  const themeToggleMutation = useMutation({
-    mutationFn: () => {
-      const next = user?.theme === 'dark' ? 'light' : 'dark';
+  const themeMutation = useMutation({
+    mutationFn: (next: ThemePreference) => {
+      setActiveTheme(next);
       applyThemePreference(next);
       return settingsApi.updateAppearance(next);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['settings'] });
       void refreshSession();
+    },
+    onError: () => {
+      // Keep local theme applied even if API/DB is momentarily offline
     },
   });
 
@@ -96,7 +119,7 @@ export function AppLayout() {
     <div className="min-h-screen bg-background text-ink md:flex">
       {/* Deep Navy Sticky Collapsible Left Sidebar (#14243D) */}
       <aside
-        className={`hidden shrink-0 flex-col border-r border-navy-secondary bg-navy text-white transition-all duration-200 md:sticky md:top-0 md:flex md:h-screen ${
+        className={`hs-sidebar hidden shrink-0 flex-col border-r transition-all duration-200 md:sticky md:top-0 md:flex md:h-screen ${
           collapsed ? 'w-[76px] px-3 py-5' : 'w-64 p-5'
         }`}
       >
@@ -138,8 +161,8 @@ export function AppLayout() {
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-navy-secondary text-white ring-1 ring-accent-blue/35'
-                      : 'text-slate-300 hover:bg-navy-secondary/60 hover:text-white'
+                      ? 'hs-sidebar-active'
+                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
                   } ${collapsed ? 'justify-center px-2' : ''}`
                 }
               >
@@ -201,18 +224,37 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => themeToggleMutation.mutate()}
-              aria-label="Toggle color theme"
-              className="rounded-xl border border-border bg-surface p-2 text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+            <div
+              role="group"
+              aria-label="Theme mode"
+              className="flex items-center rounded-xl border border-border bg-surface-muted p-0.5"
             >
-              {user?.theme === 'dark' ? (
-                <Sun className="h-4 w-4" />
-              ) : (
-                <Moon className="h-4 w-4" />
-              )}
-            </button>
+              {(
+                [
+                  { id: 'light', icon: Sun, label: 'Light' },
+                  { id: 'dark', icon: Moon, label: 'Dark' },
+                  { id: 'system', icon: Monitor, label: 'System' },
+                ] as const
+              ).map(({ id, icon: ThemeIcon, label }) => {
+                const selected = activeTheme === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => themeMutation.mutate(id)}
+                    aria-label={`${label} theme`}
+                    title={`${label} theme`}
+                    className={`rounded-lg p-1.5 transition-colors ${
+                      selected
+                        ? 'bg-surface text-ink shadow-sm'
+                        : 'text-ink-muted hover:text-ink'
+                    }`}
+                  >
+                    <ThemeIcon className="h-3.5 w-3.5" />
+                  </button>
+                );
+              })}
+            </div>
             <Link
               to="/notifications"
               aria-label="Notifications"
@@ -238,7 +280,7 @@ export function AppLayout() {
         </header>
 
         {/* Mobile Header */}
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-navy px-4 py-3 text-white md:hidden">
+        <header className="hs-sidebar sticky top-0 z-20 flex items-center justify-between border-b px-4 py-3 md:hidden">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -282,7 +324,7 @@ export function AppLayout() {
               onClick={() => setMobileMenuOpen(false)}
               aria-hidden="true"
             />
-            <div className="relative z-50 flex w-72 max-w-[85vw] flex-col bg-navy p-5 text-white shadow-elevated">
+            <div className="hs-sidebar relative z-50 flex w-72 max-w-[85vw] flex-col p-5 shadow-elevated">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-5 w-5 text-accent-blue" />

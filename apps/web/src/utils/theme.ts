@@ -27,3 +27,16 @@ export function getStoredThemePreference(): ThemePreference {
   }
   return 'light';
 }
+
+export function subscribeSystemTheme(onChange: () => void): () => void {
+  if (typeof window === 'undefined' || !window.matchMedia) return () => undefined;
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  const handler = () => {
+    if (getStoredThemePreference() === 'system') {
+      applyThemePreference('system');
+      onChange();
+    }
+  };
+  mq.addEventListener('change', handler);
+  return () => mq.removeEventListener('change', handler);
+}

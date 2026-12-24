@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -190,9 +190,9 @@ export function HomePage() {
 
       {/* Section 2: Financial Overview Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl bg-primary p-5 text-white dark:text-navy-deep shadow-card">
+        <div className="hs-navy-card rounded-2xl p-5 shadow-card">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-emerald-100">
+            <span className="text-xs font-medium uppercase tracking-wider text-[#9DB9DC]">
               Total Wallet Balance
             </span>
             <Wallet className="h-4 w-4 text-emerald-200" />
