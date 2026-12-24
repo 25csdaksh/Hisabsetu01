@@ -73,8 +73,16 @@ export function RootEntryGate({
   landing: ReactNode;
   authenticatedApp: ReactNode;
 }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, connectionError, refreshSession } = useAuth();
 
   if (isLoading) return <AuthLoadingScreen />;
+  if (!isAuthenticated && connectionError) {
+    return (
+      <ConnectionRecoveryScreen
+        message={connectionError}
+        onRetry={() => void refreshSession()}
+      />
+    );
+  }
   return <>{isAuthenticated ? authenticatedApp : landing}</>;
 }

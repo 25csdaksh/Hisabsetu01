@@ -1,6 +1,13 @@
 import type { ApiResponse } from '@hisabsetu/shared';
 
 const REQUEST_TIMEOUT_MS = 45_000;
+export const SESSION_RESTORE_TIMEOUT_MS = 10_000;
+
+function logAuthClientDiag(event: string, data?: Record<string, unknown>) {
+  if (import.meta.env.DEV) {
+    console.warn(`[HisabSetu Auth] ${event}`, data ?? {});
+  }
+}
 
 export function resolveApiBaseUrl(
   rawEnvUrl = import.meta.env.VITE_API_BASE_URL,
@@ -52,18 +59,40 @@ export class ApiClientError extends Error {
   }
 }
 
-async function fetchWithTimeout(input: string, init: RequestInit): Promise<Response> {
+async function fetchWithTimeout(
+  input: string,
+  init: RequestInit,
+  timeoutMs = REQUEST_TIMEOUT_MS
+): Promise<Response> {
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  const externalSignal = init.signal;
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      controller.abort();
+    } else {
+      externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+    }
+  }
+
   try {
     return await fetch(input, { ...init, signal: controller.signal });
   } catch (err) {
     if (err instanceof DOMException && err.name === 'AbortError') {
-      throw new ApiClientError(
-        408,
-        'REQUEST_TIMEOUT',
-        'Request timed out. The server took too long to respond. Please try again.'
-      );
+      if (timedOut) {
+        throw new ApiClientError(
+          408,
+          'REQUEST_TIMEOUT',
+          'Request timed out. The server took too long to respond. Please try again.'
+        );
+      }
+      throw new ApiClientError(499, 'REQUEST_ABORTED', 'Request was cancelled.');
     }
     throw new ApiClientError(
       0,
@@ -72,6 +101,9 @@ async function fetchWithTimeout(input: string, init: RequestInit): Promise<Respo
     );
   } finally {
     clearTimeout(timeoutId);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
   }
 }
 
@@ -80,23 +112,38 @@ async function fetchWithTimeout(input: string, init: RequestInit): Promise<Respo
  * Prevents React StrictMode / concurrent requests from triggering token-reuse revocation,
  * and distinguishes temporary network outages from real 401/403 session revocation.
  */
-export async function refreshAccessToken(): Promise<RefreshResult> {
+export async function refreshAccessToken(options?: {
+  timeoutMs?: number;
+  signal?: AbortSignal;
+}): Promise<RefreshResult> {
   if (refreshPromise) return refreshPromise;
+
+  const startedAt = performance.now();
+  logAuthClientDiag('refresh_request_started');
 
   refreshPromise = (async (): Promise<RefreshResult> => {
     try {
-      const res = await fetchWithTimeout(`${API_BASE_URL}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-      });
+      const res = await fetchWithTimeout(
+        `${API_BASE_URL}/auth/refresh`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          signal: options?.signal,
+        },
+        options?.timeoutMs ?? SESSION_RESTORE_TIMEOUT_MS
+      );
+
+      const durationMs = Math.round(performance.now() - startedAt);
 
       if (res.status === 401 || res.status === 403) {
         setAccessToken(null);
+        logAuthClientDiag('refresh_request_completed', { status: res.status, outcome: 'unauthenticated', durationMs });
         return { status: 'unauthenticated' };
       }
 
       if (res.status >= 500) {
+        logAuthClientDiag('refresh_request_completed', { status: res.status, outcome: 'server_unavailable', durationMs });
         return {
           status: 'network_error',
           message: 'Server is temporarily unavailable. Please retry in a moment.',
@@ -109,12 +156,17 @@ export async function refreshAccessToken(): Promise<RefreshResult> {
 
       if (res.ok && json?.success && json.data.accessToken) {
         setAccessToken(json.data.accessToken);
+        logAuthClientDiag('refresh_request_completed', { status: res.status, outcome: 'ok', durationMs });
         return { status: 'ok', accessToken: json.data.accessToken };
       }
 
       setAccessToken(null);
+      logAuthClientDiag('refresh_request_completed', { status: res.status, outcome: 'unauthenticated', durationMs });
       return { status: 'unauthenticated' };
     } catch (err) {
+      const durationMs = Math.round(performance.now() - startedAt);
+      const code = err instanceof ApiClientError ? err.code : 'NETWORK_ERROR';
+      logAuthClientDiag('refresh_request_completed', { outcome: 'network_error', code, durationMs });
       return {
         status: 'network_error',
         message:
@@ -132,9 +184,9 @@ export async function refreshAccessToken(): Promise<RefreshResult> {
 
 export async function apiRequest<T>(
   path: string,
-  options: RequestInit & { skipAuthRefresh?: boolean } = {}
+  options: RequestInit & { skipAuthRefresh?: boolean; timeoutMs?: number } = {}
 ): Promise<T> {
-  const { skipAuthRefresh, headers: customHeaders, ...rest } = options;
+  const { skipAuthRefresh, timeoutMs, headers: customHeaders, ...rest } = options;
 
   const makeHeaders = (token: string | null): HeadersInit => ({
     'Content-Type': 'application/json',
@@ -142,20 +194,28 @@ export async function apiRequest<T>(
     ...(customHeaders ?? {}),
   });
 
-  let response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
-    ...rest,
-    credentials: 'include',
-    headers: makeHeaders(accessToken),
-  });
+  let response = await fetchWithTimeout(
+    `${API_BASE_URL}${path}`,
+    {
+      ...rest,
+      credentials: 'include',
+      headers: makeHeaders(accessToken),
+    },
+    timeoutMs
+  );
 
   if (response.status === 401 && !skipAuthRefresh && !path.startsWith('/auth/refresh')) {
     const refreshResult = await refreshAccessToken();
     if (refreshResult.status === 'ok') {
-      response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
-        ...rest,
-        credentials: 'include',
-        headers: makeHeaders(refreshResult.accessToken),
-      });
+      response = await fetchWithTimeout(
+        `${API_BASE_URL}${path}`,
+        {
+          ...rest,
+          credentials: 'include',
+          headers: makeHeaders(refreshResult.accessToken),
+        },
+        timeoutMs
+      );
     } else if (refreshResult.status === 'unauthenticated') {
       if (onUnauthorizedCallback) {
         onUnauthorizedCallback();

@@ -51,8 +51,8 @@ export const authApi = {
     });
   },
 
-  refresh(): Promise<RefreshResult> {
-    return refreshAccessToken();
+  refresh(options?: { timeoutMs?: number; signal?: AbortSignal }): Promise<RefreshResult> {
+    return refreshAccessToken(options);
   },
 
   logout() {
@@ -84,8 +84,8 @@ export const authApi = {
     });
   },
 
-  getMe() {
-    return apiRequest<{ user: UserDTO }>('/auth/me');
+  getMe(options?: { timeoutMs?: number; signal?: AbortSignal; skipAuthRefresh?: boolean }) {
+    return apiRequest<{ user: UserDTO }>('/auth/me', options);
   },
 
   getSessions() {
