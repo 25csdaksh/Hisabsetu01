@@ -44,7 +44,7 @@ export function ForgotPasswordPage() {
           </div>
           <Link
             to="/login"
-            className="block w-full rounded-xl bg-primary px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-primary-hover"
+            className="block w-full rounded-xl bg-primary px-4 py-2.5 text-center text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
           >
             Return to Sign In
           </Link>
@@ -74,7 +74,7 @@ export function ForgotPasswordPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-60"
+            className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white dark:text-navy-deep transition-colors hover:bg-primary-hover disabled:opacity-60"
           >
             {isSubmitting ? 'Sending...' : 'Send Reset Link'}
           </button>

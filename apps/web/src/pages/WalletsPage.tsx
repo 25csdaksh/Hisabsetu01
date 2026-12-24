@@ -134,7 +134,7 @@ export function WalletsPage() {
           <button
             type="button"
             onClick={openCreate}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
           >
             <Plus className="h-4 w-4" />
             Add Wallet
@@ -143,7 +143,7 @@ export function WalletsPage() {
       </div>
 
       {/* Total Balance Card */}
-      <div className="rounded-2xl border border-border bg-primary p-6 text-white shadow-card">
+      <div className="rounded-2xl border border-border bg-primary p-6 text-white dark:text-navy-deep shadow-card">
         <p className="text-xs font-medium uppercase tracking-wider text-emerald-100">
           Total Active Wallet Balance
         </p>
@@ -418,7 +418,7 @@ export function WalletsPage() {
                 <button
                   type="submit"
                   disabled={saveWalletMutation.isPending}
-                  className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
+                  className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-60"
                 >
                   {saveWalletMutation.isPending ? 'Saving...' : 'Save Wallet'}
                 </button>

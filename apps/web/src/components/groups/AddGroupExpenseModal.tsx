@@ -299,7 +299,7 @@ export function AddGroupExpenseModal({
             <button
               type="submit"
               disabled={mutation.isPending || Boolean(splitPreview.error) || !splitPreview.splits}
-              className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+              className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-50"
             >
               {mutation.isPending ? 'Saving...' : 'Save Group Expense'}
             </button>

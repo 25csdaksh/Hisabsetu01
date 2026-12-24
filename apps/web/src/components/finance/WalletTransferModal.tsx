@@ -165,7 +165,7 @@ export function WalletTransferModal({
             <button
               type="submit"
               disabled={mutation.isPending}
-              className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
+              className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-60"
             >
               {mutation.isPending ? 'Transferring...' : 'Confirm Transfer'}
             </button>

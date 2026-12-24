@@ -46,7 +46,7 @@ export function InvitationAcceptPage() {
           type="button"
           onClick={() => acceptMutation.mutate()}
           disabled={acceptMutation.isPending || rejectMutation.isPending}
-          className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
+          className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
         >
           {acceptMutation.isPending ? 'Joining...' : 'Accept & Join Group'}
         </button>

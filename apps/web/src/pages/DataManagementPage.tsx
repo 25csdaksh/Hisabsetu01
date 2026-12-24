@@ -252,7 +252,7 @@ export function DataManagementPage() {
             type="button"
             disabled={createExportMutation.isPending}
             onClick={() => createExportMutation.mutate()}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
             {createExportMutation.isPending ? 'Preparing Export...' : 'Generate Export'}
@@ -327,7 +327,7 @@ export function DataManagementPage() {
             type="button"
             disabled={createBackupMutation.isPending}
             onClick={() => createBackupMutation.mutate()}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-50"
           >
             <ShieldCheck className="h-4 w-4" />
             {createBackupMutation.isPending ? 'Creating Backup...' : 'Create Full Backup'}
@@ -433,7 +433,7 @@ export function DataManagementPage() {
               type="button"
               disabled={!confirmChecked || confirmRestoreMutation.isPending}
               onClick={() => confirmRestoreMutation.mutate(restoreJson)}
-              className="mt-3 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+              className="mt-3 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-50"
             >
               {confirmRestoreMutation.isPending ? 'Restoring...' : 'Confirm Restore'}
             </button>

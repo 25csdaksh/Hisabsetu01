@@ -1,4 +1,4 @@
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+﻿import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 
 export function AuthLoadingScreen() {
@@ -27,7 +27,7 @@ function ConnectionRecoveryScreen({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
+          className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
         >
           Retry Connection
         </button>

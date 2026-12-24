@@ -309,7 +309,7 @@ export function SettingsPage() {
           type="button"
           disabled={profileMutation.isPending}
           onClick={() => profileMutation.mutate()}
-          className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+          className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-50"
         >
           {profileMutation.isPending ? 'Saving...' : tSettings(user?.language, 'saveChanges')}
         </button>
@@ -346,7 +346,7 @@ export function SettingsPage() {
                 type="button"
                 disabled={verifyEmailMutation.isPending}
                 onClick={() => verifyEmailMutation.mutate()}
-                className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white"
+                className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white dark:text-navy-deep"
               >
                 Verify &amp; Update Email
               </button>
@@ -384,7 +384,7 @@ export function SettingsPage() {
                 onClick={() => themeMutation.mutate(t)}
                 className={`inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium capitalize transition-colors ${
                   active
-                    ? 'border-primary bg-primary text-white'
+                    ? 'border-primary bg-primary text-white dark:text-navy-deep'
                     : 'border-border bg-background text-ink hover:bg-primary-light/70'
                 }`}
               >
@@ -475,7 +475,7 @@ export function SettingsPage() {
           type="button"
           disabled={localeMutation.isPending}
           onClick={() => localeMutation.mutate()}
-          className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+          className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-50"
         >
           Save Regional Settings
         </button>
@@ -509,7 +509,7 @@ export function SettingsPage() {
             type="button"
             disabled={currencyMutation.isPending}
             onClick={() => currencyMutation.mutate()}
-            className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+            className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-50"
           >
             Save Currency
           </button>
@@ -607,7 +607,7 @@ export function SettingsPage() {
           type="button"
           disabled={notificationsMutation.isPending}
           onClick={() => notificationsMutation.mutate()}
-          className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+          className="mt-4 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-50"
         >
           Save Notification Settings
         </button>
@@ -650,7 +650,7 @@ export function SettingsPage() {
             type="button"
             disabled={passwordMutation.isPending || !currentPassword || !newPassword}
             onClick={() => passwordMutation.mutate()}
-            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-50"
           >
             <KeyRound className="h-4 w-4" />
             Change Password
@@ -721,7 +721,7 @@ export function SettingsPage() {
           </div>
           <Link
             to="/settings/data-management"
-            className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
+            className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
           >
             Open Data &amp; Backup
           </Link>

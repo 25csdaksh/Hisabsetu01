@@ -103,7 +103,7 @@ export function Button({
     primary: 'bg-primary text-white dark:text-navy-deep hover:bg-primary-hover shadow-sm',
     secondary: 'border border-border bg-surface text-ink hover:bg-surface-muted',
     ghost: 'text-ink-muted hover:bg-surface-muted hover:text-ink',
-    danger: 'bg-danger text-white hover:bg-danger/90',
+    danger: 'bg-danger text-white dark:text-navy-deep hover:bg-danger/90',
   };
 
   return (
@@ -176,7 +176,7 @@ export function AppModal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-deep/50 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-deep/50 p-4 backdrop-blur-sm">
       <div
         role="dialog"
         aria-modal="true"

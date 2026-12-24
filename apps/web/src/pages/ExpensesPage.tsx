@@ -88,7 +88,7 @@ export function ExpensesPage() {
             setShowModal(true);
           }}
           disabled={wallets.length === 0}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-50"
         >
           <Plus className="h-4 w-4" />
           Add Expense

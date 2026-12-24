@@ -165,7 +165,7 @@ export function ReceiptScannerPage() {
         <p className="mt-1 text-xs text-ink-muted">JPG, JPEG, PNG, WEBP, or PDF (max 10 MB)</p>
 
         <div className="mt-4 flex flex-wrap justify-center gap-3">
-          <label className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover">
+          <label className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover">
             Choose File
             <input
               type="file"
@@ -376,7 +376,7 @@ export function ReceiptScannerPage() {
                 <button
                   type="submit"
                   disabled={confirmMutation.isPending}
-                  className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
+                  className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-60"
                 >
                   {confirmMutation.isPending ? 'Saving...' : 'Confirm & Save Expense'}
                 </button>

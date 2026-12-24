@@ -66,7 +66,7 @@ export function GroupsPage() {
             setErrorMsg(null);
             setShowCreateModal(true);
           }}
-          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
+          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
         >
           <Plus className="h-4 w-4" />
           Create Group
@@ -236,7 +236,7 @@ export function GroupsPage() {
                 <button
                   type="submit"
                   disabled={createMutation.isPending}
-                  className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-60"
+                  className="rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-60"
                 >
                   {createMutation.isPending ? 'Creating...' : 'Create Group'}
                 </button>

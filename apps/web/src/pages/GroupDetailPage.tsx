@@ -133,7 +133,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
             <button
               type="button"
               onClick={() => setShowAddExpense(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
             >
               <Plus className="h-4 w-4" />
               Add Expense
@@ -178,7 +178,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
               type="button"
               onClick={() => setTab(t)}
               className={`rounded-xl px-3.5 py-1.5 text-sm font-semibold capitalize ${
-                tab === t ? 'bg-primary text-white' : 'text-ink-muted hover:bg-surface-muted'
+                tab === t ? 'bg-primary text-white dark:text-navy-deep' : 'text-ink-muted hover:bg-surface-muted'
               }`}
             >
               {t}
@@ -190,7 +190,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
       {/* Tab Content */}
       {tab === 'overview' && (
         <div className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl bg-primary p-5 text-white shadow-card">
+          <div className="rounded-2xl bg-primary p-5 text-white dark:text-navy-deep shadow-card">
             <p className="text-xs uppercase tracking-wider text-emerald-100">Total Group Expenses</p>
             <p className="mt-2 font-heading text-2xl font-bold">
               {formatCurrency(summary?.totalExpensesMinor ?? 0, group.currency)}
@@ -319,7 +319,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
                           setSettleNote('');
                           setSettleError(null);
                         }}
-                        className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover"
+                        className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Settle
@@ -494,7 +494,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
               <button
                 type="submit"
                 disabled={inviteMutation.isPending}
-                className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white"
+                className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep"
               >
                 {inviteMutation.isPending ? 'Sending...' : 'Send Invitation'}
               </button>
@@ -554,7 +554,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
               <button
                 type="submit"
                 disabled={settleMutation.isPending}
-                className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white"
+                className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep"
               >
                 {settleMutation.isPending ? 'Recording...' : 'Confirm Settlement'}
               </button>

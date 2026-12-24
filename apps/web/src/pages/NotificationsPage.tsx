@@ -103,7 +103,7 @@ export function NotificationsPage() {
               type="button"
               onClick={() => setTab(t)}
               className={`rounded-lg px-3.5 py-1.5 font-semibold capitalize ${
-                tab === t ? 'bg-primary text-white' : 'text-ink-muted hover:text-ink'
+                tab === t ? 'bg-primary text-white dark:text-navy-deep' : 'text-ink-muted hover:text-ink'
               }`}
             >
               {t}
@@ -266,7 +266,7 @@ export function NotificationsPage() {
                 setRemError(null);
                 setShowReminderModal(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-hover"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
             >
               <Plus className="h-4 w-4" />
               New Reminder
@@ -442,7 +442,7 @@ export function NotificationsPage() {
               <button
                 type="submit"
                 disabled={createReminderMutation.isPending}
-                className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white"
+                className="w-full rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep"
               >
                 {createReminderMutation.isPending ? 'Scheduling...' : 'Schedule Reminder'}
               </button>

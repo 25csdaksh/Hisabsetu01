@@ -190,7 +190,7 @@ export function HomePage() {
 
       {/* Section 2: Financial Overview Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl bg-primary p-5 text-white shadow-card">
+        <div className="rounded-2xl bg-primary p-5 text-white dark:text-navy-deep shadow-card">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium uppercase tracking-wider text-emerald-100">
               Total Wallet Balance
@@ -278,7 +278,7 @@ export function HomePage() {
                   type="button"
                   onClick={() => setGranularity(g)}
                   className={`rounded-lg px-2.5 py-1 font-semibold capitalize ${
-                    granularity === g ? 'bg-primary text-white' : 'text-ink-muted hover:text-ink'
+                    granularity === g ? 'bg-primary text-white dark:text-navy-deep' : 'text-ink-muted hover:text-ink'
                   }`}
                 >
                   {g}

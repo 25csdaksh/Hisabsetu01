@@ -83,7 +83,7 @@ export function ReportsPage() {
                 setPage(1);
               }}
               className={`rounded-lg px-3 py-1.5 font-semibold capitalize ${
-                reportType === rt ? 'bg-primary text-white' : 'text-ink-muted hover:text-ink'
+                reportType === rt ? 'bg-primary text-white dark:text-navy-deep' : 'text-ink-muted hover:text-ink'
               }`}
             >
               {rt}
@@ -173,7 +173,7 @@ export function ReportsPage() {
 
       {/* Summary Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl bg-primary p-5 text-white shadow-card">
+        <div className="rounded-2xl bg-primary p-5 text-white dark:text-navy-deep shadow-card">
           <p className="text-xs uppercase tracking-wider text-emerald-100">Period Total</p>
           <div className="mt-2 font-heading text-2xl font-bold">
             {report?.totalsByCurrency.length
