@@ -104,7 +104,9 @@ describe('Auth Cache Security & OCR Worker Concurrency Audit', () => {
     setAuthCacheEnabledForTests(false);
     await terminateOcrWorkers();
     await disconnectDatabase();
-    await mongod.stop();
+    if (mongod) {
+      await mongod.stop();
+    }
   });
 
   it('populates auth cache and immediately rejects revoked session without waiting for TTL', async () => {
@@ -161,9 +163,10 @@ describe('Auth Cache Security & OCR Worker Concurrency Audit', () => {
     const session1 = await createVerifiedUserAndLogin(email);
     const login2 = await request(app).post('/api/v1/auth/login').send({
       email,
-      password: 'Password@123',
+      password: 'StrongUser@2026',
       rememberDevice: true,
     });
+    expect(login2.status).toBe(200);
     const token2 = login2.body.data.accessToken as string;
 
     // Populate auth cache for session2
@@ -178,7 +181,7 @@ describe('Auth Cache Security & OCR Worker Concurrency Audit', () => {
       .post('/api/v1/settings/change-password')
       .set('Authorization', `Bearer ${session1.accessToken}`)
       .send({
-        currentPassword: 'Password@123',
+        currentPassword: 'StrongUser@2026',
         newPassword: 'NewPassword@456',
       });
     expect(changeRes.status).toBe(200);
@@ -225,7 +228,7 @@ describe('Auth Cache Security & OCR Worker Concurrency Audit', () => {
     const deactRes = await request(app)
       .post('/api/v1/settings/deactivate')
       .set('Authorization', `Bearer ${sDeact.accessToken}`)
-      .send({ currentPassword: 'Password@123' });
+      .send({ currentPassword: 'StrongUser@2026', confirmDeactivate: true });
     expect(deactRes.status).toBe(200);
 
     const meAfterDeact = await request(app)
@@ -240,7 +243,7 @@ describe('Auth Cache Security & OCR Worker Concurrency Audit', () => {
     const delRes = await request(app)
       .post('/api/v1/settings/delete-account')
       .set('Authorization', `Bearer ${sDel.accessToken}`)
-      .send({ currentPassword: 'Password@123' });
+      .send({ currentPassword: 'StrongUser@2026', confirmPhrase: 'DELETE MY ACCOUNT' });
     expect(delRes.status).toBe(200);
 
     const meAfterDel = await request(app)
