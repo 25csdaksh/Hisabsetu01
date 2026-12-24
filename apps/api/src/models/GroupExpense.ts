@@ -13,6 +13,10 @@ export interface IGroupExpense extends Document {
   totalAmountMinor: number;
   currency: CurrencyCode;
   paidByUserId: mongoose.Types.ObjectId;
+  payers?: Array<{
+    userId: mongoose.Types.ObjectId;
+    paidMinor: number;
+  }>;
   category: string;
   description?: string;
   notes?: string;
@@ -41,6 +45,12 @@ const groupExpenseSchema = new Schema<IGroupExpense>(
     totalAmountMinor: { type: Number, required: true, min: 1 },
     currency: { type: String, enum: Object.keys(SUPPORTED_CURRENCIES), default: 'INR' },
     paidByUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    payers: [
+      {
+        userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        paidMinor: { type: Number, required: true, min: 1 },
+      },
+    ],
     category: { type: String, default: 'Other' },
     description: { type: String, trim: true, maxlength: 400 },
     notes: { type: String, trim: true, maxlength: 400 },

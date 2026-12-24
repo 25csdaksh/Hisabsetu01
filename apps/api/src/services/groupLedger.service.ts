@@ -34,6 +34,21 @@ function toExpenseDTO(
   e: IGroupExpense,
   userNameMap: Map<string, string>
 ): GroupExpenseDTO {
+  const payers =
+    e.payers && e.payers.length > 0
+      ? e.payers.map((p) => ({
+          userId: p.userId.toString(),
+          userName: userNameMap.get(p.userId.toString()),
+          paidMinor: p.paidMinor,
+        }))
+      : [
+          {
+            userId: e.paidByUserId.toString(),
+            userName: userNameMap.get(e.paidByUserId.toString()),
+            paidMinor: e.totalAmountMinor,
+          },
+        ];
+
   return {
     id: e._id.toString(),
     groupId: e.groupId.toString(),
@@ -42,6 +57,7 @@ function toExpenseDTO(
     currency: e.currency,
     paidByUserId: e.paidByUserId.toString(),
     paidByName: userNameMap.get(e.paidByUserId.toString()),
+    payers,
     category: e.category,
     description: e.description,
     notes: e.notes,
@@ -95,6 +111,48 @@ async function getGroupMemberNameMap(groupId: string) {
   return { members, nameMap, activeUserIds };
 }
 
+function normalizeAndValidatePayers(
+  totalAmountMinor: number,
+  payersInput: Array<{ userId: string; paidMinor: number }> | undefined,
+  fallbackPaidByUserId: string | undefined,
+  activeUserIds: Set<string>
+): Array<{ userId: string; paidMinor: number }> {
+  const normalized =
+    payersInput && payersInput.length > 0
+      ? payersInput
+      : fallbackPaidByUserId
+        ? [{ userId: fallbackPaidByUserId, paidMinor: totalAmountMinor }]
+        : [];
+
+  if (normalized.length === 0) {
+    throw new BadRequestError('At least one payer is required');
+  }
+
+  const seen = new Set<string>();
+  let paidSum = 0;
+  for (const p of normalized) {
+    if (seen.has(p.userId)) {
+      throw new BadRequestError(`Duplicate payer contribution for member ${p.userId}`);
+    }
+    seen.add(p.userId);
+    if (!activeUserIds.has(p.userId)) {
+      throw new BadRequestError('Every payer must be an active member of this group');
+    }
+    if (!Number.isInteger(p.paidMinor) || p.paidMinor <= 0) {
+      throw new BadRequestError('Every payer contribution must be a positive integer');
+    }
+    paidSum += p.paidMinor;
+  }
+
+  if (paidSum !== totalAmountMinor) {
+    throw new BadRequestError(
+      `Total paid (${paidSum}) does not match expense total (${totalAmountMinor})`
+    );
+  }
+
+  return normalized;
+}
+
 export const groupLedgerService = {
   async createExpense(
     groupId: string,
@@ -102,7 +160,8 @@ export const groupLedgerService = {
     input: {
       title: string;
       totalAmountMinor: number;
-      paidByUserId: string;
+      paidByUserId?: string;
+      payers?: Array<{ userId: string; paidMinor: number }>;
       category: string;
       description?: string;
       notes?: string;
@@ -129,9 +188,14 @@ export const groupLedgerService = {
     }
 
     const { nameMap, activeUserIds } = await getGroupMemberNameMap(groupId);
-    if (!activeUserIds.has(input.paidByUserId)) {
-      throw new BadRequestError('Payer must be an active member of this group');
-    }
+    const validatedPayers = normalizeAndValidatePayers(
+      input.totalAmountMinor,
+      input.payers,
+      input.paidByUserId,
+      activeUserIds
+    );
+    const primaryPayerId = validatedPayers[0].userId;
+
     for (const p of input.participants) {
       if (!activeUserIds.has(p.userId)) {
         throw new BadRequestError(`Participant ${p.userId} is not an active member of this group`);
@@ -159,7 +223,11 @@ export const groupLedgerService = {
       title: input.title.trim(),
       totalAmountMinor: input.totalAmountMinor,
       currency: group.currency,
-      paidByUserId: input.paidByUserId,
+      paidByUserId: primaryPayerId,
+      payers: validatedPayers.map((p) => ({
+        userId: new mongoose.Types.ObjectId(p.userId),
+        paidMinor: p.paidMinor,
+      })),
       category: input.category,
       description: input.description,
       notes: input.notes,
@@ -223,7 +291,7 @@ export const groupLedgerService = {
     if (query.category) filter.category = query.category;
     if (query.splitMethod) filter.splitMethod = query.splitMethod;
     if (query.paidBy && mongoose.isValidObjectId(query.paidBy)) {
-      filter.paidByUserId = query.paidBy;
+      filter.$or = [{ paidByUserId: query.paidBy }, { 'payers.userId': query.paidBy }];
     }
     if (query.member && mongoose.isValidObjectId(query.member)) {
       filter['splits.userId'] = query.member;
@@ -292,6 +360,7 @@ export const groupLedgerService = {
       title: string;
       totalAmountMinor: number;
       paidByUserId: string;
+      payers: Array<{ userId: string; paidMinor: number }>;
       category: string;
       description: string;
       notes: string;
@@ -316,11 +385,25 @@ export const groupLedgerService = {
     const { nameMap, activeUserIds } = await getGroupMemberNameMap(groupId);
     const nextTotal = input.totalAmountMinor ?? existing.totalAmountMinor;
     const nextSplitMethod = input.splitMethod ?? existing.splitMethod;
-    const nextPaidBy = input.paidByUserId ?? existing.paidByUserId.toString();
 
-    if (!activeUserIds.has(nextPaidBy)) {
-      throw new BadRequestError('Payer must be an active member');
-    }
+    const existingPayers =
+      existing.payers && existing.payers.length > 0
+        ? existing.payers.map((p) => ({
+            userId: p.userId.toString(),
+            paidMinor: p.paidMinor,
+          }))
+        : undefined;
+
+    const nextPayers = normalizeAndValidatePayers(
+      nextTotal,
+      input.payers ??
+        (input.paidByUserId
+          ? [{ userId: input.paidByUserId, paidMinor: nextTotal }]
+          : existingPayers),
+      input.paidByUserId ?? existing.paidByUserId.toString(),
+      activeUserIds
+    );
+    const nextPaidBy = nextPayers[0].userId;
 
     const nextParticipants: SplitParticipantInput[] =
       input.participants ??
@@ -358,6 +441,10 @@ export const groupLedgerService = {
 
     existing.totalAmountMinor = nextTotal;
     existing.paidByUserId = new mongoose.Types.ObjectId(nextPaidBy);
+    existing.payers = nextPayers.map((p) => ({
+      userId: new mongoose.Types.ObjectId(p.userId),
+      paidMinor: p.paidMinor,
+    }));
     existing.splitMethod = nextSplitMethod;
     existing.splits = computedSplits.map((s) => ({
       userId: new mongoose.Types.ObjectId(s.userId),
@@ -426,6 +513,13 @@ export const groupLedgerService = {
       expenses: expenses.map((e) => ({
         paidByUserId: e.paidByUserId.toString(),
         totalAmountMinor: e.totalAmountMinor,
+        payers:
+          e.payers && e.payers.length > 0
+            ? e.payers.map((p) => ({
+                userId: p.userId.toString(),
+                paidMinor: p.paidMinor,
+              }))
+            : undefined,
         splits: e.splits.map((s) => ({
           userId: s.userId.toString(),
           shareMinor: s.shareMinor,

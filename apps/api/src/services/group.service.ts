@@ -205,6 +205,13 @@ export const groupService = {
         expenses: gExpenses.map((e) => ({
           paidByUserId: e.paidByUserId.toString(),
           totalAmountMinor: e.totalAmountMinor,
+          payers:
+            e.payers && e.payers.length > 0
+              ? e.payers.map((p) => ({
+                  userId: p.userId.toString(),
+                  paidMinor: p.paidMinor,
+                }))
+              : undefined,
           splits: e.splits.map((s) => ({
             userId: s.userId.toString(),
             shareMinor: s.shareMinor,
@@ -475,6 +482,13 @@ export const groupService = {
       expenses: expenses.map((e) => ({
         paidByUserId: e.paidByUserId.toString(),
         totalAmountMinor: e.totalAmountMinor,
+        payers:
+          e.payers && e.payers.length > 0
+            ? e.payers.map((p) => ({
+                userId: p.userId.toString(),
+                paidMinor: p.paidMinor,
+              }))
+            : undefined,
         splits: e.splits.map((s) => ({
           userId: s.userId.toString(),
           shareMinor: s.shareMinor,

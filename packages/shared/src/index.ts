@@ -243,6 +243,12 @@ export interface GroupSplitShareDTO {
   shares?: number;
 }
 
+export interface GroupPayerContributionDTO {
+  userId: string;
+  userName?: string;
+  paidMinor: number;
+}
+
 export interface GroupExpenseDTO {
   id: string;
   groupId: string;
@@ -251,6 +257,7 @@ export interface GroupExpenseDTO {
   currency: CurrencyCode;
   paidByUserId: string;
   paidByName?: string;
+  payers?: GroupPayerContributionDTO[];
   category: string;
   description?: string;
   notes?: string;
