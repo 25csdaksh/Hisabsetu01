@@ -1,4 +1,5 @@
-﻿import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import type { ReactNode } from 'react';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 
 export function AuthLoadingScreen() {
@@ -63,4 +64,25 @@ export function PublicOnlyRoute() {
     return <Navigate to="/" replace />;
   }
   return <Outlet />;
+}
+
+export function RootEntryGate({
+  landing,
+  authenticatedApp,
+}: {
+  landing: ReactNode;
+  authenticatedApp: ReactNode;
+}) {
+  const { isAuthenticated, isLoading, connectionError, refreshSession } = useAuth();
+
+  if (isLoading) return <AuthLoadingScreen />;
+  if (!isAuthenticated && connectionError) {
+    return (
+      <ConnectionRecoveryScreen
+        message={connectionError}
+        onRetry={() => void refreshSession()}
+      />
+    );
+  }
+  return <>{isAuthenticated ? authenticatedApp : landing}</>;
 }

@@ -1,10 +1,13 @@
 import { lazy, Suspense } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { AuthLoadingScreen, ProtectedRoute, PublicOnlyRoute } from '@/components/auth/RouteGuards';
+import { AuthLoadingScreen, ProtectedRoute, PublicOnlyRoute, RootEntryGate } from '@/components/auth/RouteGuards';
 import { AuthProvider } from '@/context/AuthContext';
 import { AppLayout } from '@/layouts/AppLayout';
 
+const LandingPage = lazy(() =>
+  import('@/pages/LandingPage').then((module) => ({ default: module.LandingPage }))
+);
 const HomePage = lazy(() =>
   import('@/pages/HomePage').then((module) => ({ default: module.HomePage }))
 );
@@ -93,9 +96,19 @@ export function App() {
                 <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                 <Route path="/reset-password" element={<ResetPasswordPage />} />
               </Route>
+              <Route
+                path="/"
+                element={
+                  <RootEntryGate
+                    landing={<LandingPage />}
+                    authenticatedApp={<AppLayout />}
+                  />
+                }
+              >
+                <Route index element={<HomePage />} />
+              </Route>
               <Route element={<ProtectedRoute />}>
                 <Route element={<AppLayout />}>
-                  <Route path="/" element={<HomePage />} />
                   <Route path="/wallets" element={<WalletsPage />} />
                   <Route path="/expenses" element={<ExpensesPage />} />
                   <Route path="/reports" element={<ReportsPage />} />
