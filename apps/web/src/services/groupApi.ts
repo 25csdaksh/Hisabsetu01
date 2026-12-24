@@ -45,6 +45,16 @@ export const groupApi = {
     return apiRequest<{ group: GroupDTO }>(`/groups/${groupId}`);
   },
 
+  updateGroup(
+    groupId: string,
+    payload: { name?: string; description?: string; category?: GroupCategory }
+  ) {
+    return apiRequest<{ group: GroupDTO }>(`/groups/${groupId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  },
+
   archiveGroup(groupId: string) {
     return apiRequest<{ group: GroupDTO }>(`/groups/${groupId}/archive`, { method: 'PATCH' });
   },
