@@ -7,6 +7,7 @@ import type {
 } from '@hisabsetu/constants';
 import type { SecurityEventDTO, SettingsDTO, UserDTO } from '@hisabsetu/shared';
 import { runWithTransaction } from '../config/database.js';
+import { invalidateAuthCache } from '../middleware/auth.js';
 import {
   AuditLogModel,
   BackupModel,
@@ -481,6 +482,7 @@ export const settingsService = {
     const revokeRes = await SessionModel.updateMany(revokeFilter, {
       $set: { revokedAt: new Date() },
     });
+    invalidateAuthCache(userId);
 
     await SecurityEventModel.create({
       userId: user._id,
@@ -518,6 +520,7 @@ export const settingsService = {
 
     user.accountStatus = 'suspended';
     await user.save();
+    invalidateAuthCache(userId);
     await SessionModel.updateMany(
       { userId: user._id, revokedAt: { $exists: false } },
       { $set: { revokedAt: new Date() } }

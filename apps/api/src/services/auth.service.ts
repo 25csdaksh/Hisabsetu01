@@ -8,6 +8,7 @@ import {
 import type { SessionDTO, UserDTO } from '@hisabsetu/shared';
 import { runWithTransaction } from '../config/database.js';
 import { env } from '../config/env.js';
+import { invalidateAuthCache } from '../middleware/auth.js';
 import {
   AuditLogModel,
   EmailOtpModel,
@@ -555,6 +556,7 @@ export const authService = {
         { $set: { revokedAt: new Date() } }
       );
       if (session) {
+        invalidateAuthCache(session.userId.toString(), session._id.toString());
         await recordSecurityEvent({
           userId: session.userId,
           eventType: 'session_revoked',
@@ -566,6 +568,7 @@ export const authService = {
     }
 
     if (params.sessionId && params.userId) {
+      invalidateAuthCache(params.userId, params.sessionId);
       await SessionModel.updateOne(
         { _id: params.sessionId, userId: params.userId, revokedAt: { $exists: false } },
         { $set: { revokedAt: new Date() } }
@@ -574,6 +577,7 @@ export const authService = {
   },
 
   async logoutAll(userId: string, meta: RequestMeta) {
+    invalidateAuthCache(userId);
     const result = await SessionModel.updateMany(
       { userId, revokedAt: { $exists: false } },
       { $set: { revokedAt: new Date() } }

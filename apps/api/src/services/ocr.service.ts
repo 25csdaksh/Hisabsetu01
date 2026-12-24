@@ -1,4 +1,4 @@
-import { createWorker } from 'tesseract.js';
+import { createWorker, type Worker } from 'tesseract.js';
 import { toMinorUnits } from '@hisabsetu/calculations';
 import type { CurrencyCode, OcrLanguage, PaymentMethod } from '@hisabsetu/constants';
 import type { OcrLineItemDTO } from '@hisabsetu/shared';
@@ -147,20 +147,30 @@ export function parseReceiptText(rawText: string, ocrConfidence = 75): ParsedRec
   };
 }
 
+const workerCache = new Map<OcrLanguage, Promise<Worker>>();
+
+async function getOcrWorker(language: OcrLanguage): Promise<Worker> {
+  const existing = workerCache.get(language);
+  if (existing) return existing;
+
+  const created = createWorker(language).catch((err) => {
+    workerCache.delete(language);
+    throw err;
+  });
+  workerCache.set(language, created);
+  return created;
+}
+
 export const ocrService = {
   async extractText(
     buffer: Buffer,
     language: OcrLanguage = 'eng'
   ): Promise<{ text: string; confidence: number }> {
-    const worker = await createWorker(language);
-    try {
-      const result = await worker.recognize(buffer);
-      return {
-        text: result.data.text ?? '',
-        confidence: result.data.confidence ?? 0,
-      };
-    } finally {
-      await worker.terminate();
-    }
+    const worker = await getOcrWorker(language);
+    const result = await worker.recognize(buffer);
+    return {
+      text: result.data.text ?? '',
+      confidence: result.data.confidence ?? 0,
+    };
   },
 };

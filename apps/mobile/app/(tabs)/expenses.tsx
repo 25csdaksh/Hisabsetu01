@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { Button, Card, Chip, HelperText, Modal, Portal, Text, TextInput } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -11,7 +11,13 @@ import { mobileFinanceApi } from '@/services/financeApi';
 export default function MobileExpensesScreen() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [showModal, setShowModal] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    return () => clearTimeout(t);
+  }, [search]);
   const [editing, setEditing] = useState<ExpenseDTO | null>(null);
 
   const [title, setTitle] = useState('');
@@ -26,8 +32,9 @@ export default function MobileExpensesScreen() {
   });
 
   const expensesQuery = useQuery({
-    queryKey: ['mobile-expenses', { search }],
-    queryFn: () => mobileFinanceApi.listExpenses({ search: search.trim() || undefined, limit: 30 }),
+    queryKey: ['mobile-expenses', { search: debouncedSearch }],
+    queryFn: () =>
+      mobileFinanceApi.listExpenses({ search: debouncedSearch || undefined, limit: 30 }),
   });
 
   const invalidate = async () => {

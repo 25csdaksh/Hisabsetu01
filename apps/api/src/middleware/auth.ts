@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
-import { UserModel } from '../models/User.js';
+import { env } from '../config/env.js';
 import { SessionModel } from '../models/Session.js';
+import { UserModel } from '../models/User.js';
 import { ForbiddenError, UnauthorizedError } from '../utils/errors.js';
 import { verifyAccessToken } from '../utils/jwt.js';
 
@@ -13,6 +14,28 @@ export interface AuthContext {
 declare module 'express-serve-static-core' {
   interface Request {
     auth?: AuthContext;
+  }
+}
+
+interface CachedAuthEntry {
+  role: 'user' | 'admin';
+  expiresAtMs: number;
+}
+
+const AUTH_CACHE_TTL_MS = 15_000;
+const AUTH_CACHE_MAX_ENTRIES = 5_000;
+const authCache = new Map<string, CachedAuthEntry>();
+
+export function invalidateAuthCache(userId: string, sessionId?: string): void {
+  if (sessionId) {
+    authCache.delete(`${userId}:${sessionId}`);
+    return;
+  }
+  const prefix = `${userId}:`;
+  for (const key of authCache.keys()) {
+    if (key.startsWith(prefix)) {
+      authCache.delete(key);
+    }
   }
 }
 
@@ -33,6 +56,19 @@ export async function requireAuth(
     }
 
     const payload = verifyAccessToken(token);
+    const cacheKey = `${payload.sub}:${payload.sid}`;
+
+    if (env.NODE_ENV !== 'test') {
+      const cached = authCache.get(cacheKey);
+      if (cached && cached.expiresAtMs > Date.now()) {
+        req.auth = {
+          userId: payload.sub,
+          role: cached.role,
+          sessionId: payload.sid,
+        };
+        return next();
+      }
+    }
 
     const [user, session] = await Promise.all([
       UserModel.findById(payload.sub).select('accountStatus role isEmailVerified').lean(),
@@ -47,11 +83,24 @@ export async function requireAuth(
     ]);
 
     if (!user || user.accountStatus !== 'active') {
+      authCache.delete(cacheKey);
       throw new UnauthorizedError('Account is inactive or not found');
     }
 
     if (!session) {
+      authCache.delete(cacheKey);
       throw new UnauthorizedError('Session has been revoked or expired');
+    }
+
+    if (env.NODE_ENV !== 'test') {
+      if (authCache.size >= AUTH_CACHE_MAX_ENTRIES) {
+        const firstKey = authCache.keys().next().value;
+        if (firstKey) authCache.delete(firstKey);
+      }
+      authCache.set(cacheKey, {
+        role: user.role,
+        expiresAtMs: Date.now() + AUTH_CACHE_TTL_MS,
+      });
     }
 
     req.auth = {
@@ -66,14 +115,12 @@ export async function requireAuth(
 }
 
 export function requireRole(...roles: Array<'user' | 'admin'>) {
-  return (req: Request, _res: Response, next: NextFunction): void => {
+  return (req: Request, _res: Response, next: NextFunction) => {
     if (!req.auth) {
-      next(new UnauthorizedError());
-      return;
+      return next(new UnauthorizedError());
     }
     if (!roles.includes(req.auth.role)) {
-      next(new ForbiddenError('Insufficient permissions'));
-      return;
+      return next(new ForbiddenError('Insufficient permissions'));
     }
     next();
   };
