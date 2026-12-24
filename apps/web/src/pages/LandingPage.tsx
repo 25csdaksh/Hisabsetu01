@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { ThemePreference } from '@hisabsetu/constants';
+import { HisabSetuLogo } from '@/components/brand/HisabSetuLogo';
 import { applyThemePreference, getStoredThemePreference } from '@/utils/theme';
 
 const FEATURES = [
@@ -68,16 +69,8 @@ export function LandingPage() {
       {/* Top Obsidian Header with Right-Aligned Log In / Sign Up */}
       <header className="hs-shell-top sticky top-0 z-30 border-b border-white/10">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#A3F738] text-[#11161A]">
-              <ShieldCheck className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="font-heading text-lg font-bold tracking-tight text-white">HisabSetu</p>
-              <p className="hidden text-[11px] text-slate-400 sm:block">
-                Your Money. Your Hisab. Your Control.
-              </p>
-            </div>
+          <Link to="/" className="flex items-center">
+            <HisabSetuLogo variant="horizontal" surface="dark" showTagline size={36} />
           </Link>
 
           <div className="flex items-center gap-2.5">

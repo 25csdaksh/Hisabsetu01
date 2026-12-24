@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { HisabSetuLogo } from '@/components/brand/HisabSetuLogo';
 
 export function AuthLayout({
   title,
@@ -13,15 +13,7 @@ export function AuthLayout({
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
       <div className="w-full max-w-md rounded-3xl border border-border bg-surface p-8 shadow-elevated">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#11161A] text-[#A3F738]">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="font-heading text-lg font-bold text-ink">HisabSetu</p>
-            <p className="text-xs text-ink-muted">Your Money. Your Hisab. Your Control.</p>
-          </div>
-        </div>
+        <HisabSetuLogo variant="horizontal" surface="auto" showTagline size={40} />
 
         <h1 className="mt-6 font-heading text-2xl font-bold text-ink">{title}</h1>
         <p className="mt-1 text-sm text-ink-muted">{subtitle}</p>

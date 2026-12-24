@@ -12,7 +12,6 @@ import {
   Receipt,
   ScanLine,
   Settings,
-  ShieldCheck,
   Sun,
   Users,
   Wallet,
@@ -20,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import type { ThemePreference } from '@hisabsetu/constants';
+import { HisabSetuLogo } from '@/components/brand/HisabSetuLogo';
 import { useAuth } from '@/context/AuthContext';
 import { notificationApi } from '@/services/notificationApi';
 import { settingsApi } from '@/services/settingsApi';
@@ -115,13 +115,8 @@ export function AppLayout() {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <Link to="/" className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#A3F738] text-[#11161A]">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-              <span className="font-heading text-lg font-bold tracking-tight text-white">
-                HisabSetu
-              </span>
+            <Link to="/" className="flex items-center">
+              <HisabSetuLogo variant="horizontal" surface="dark" size={34} />
             </Link>
           </div>
 
@@ -263,12 +258,7 @@ export function AppLayout() {
           />
           <div className="hs-shell-top relative z-50 flex w-72 max-w-[85vw] flex-col p-5 shadow-elevated">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#A3F738] text-[#11161A]">
-                  <ShieldCheck className="h-4 w-4" />
-                </div>
-                <span className="font-heading text-base font-bold text-white">HisabSetu</span>
-              </div>
+              <HisabSetuLogo variant="horizontal" surface="dark" size={32} />
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
