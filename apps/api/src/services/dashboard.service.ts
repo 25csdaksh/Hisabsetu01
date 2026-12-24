@@ -13,7 +13,13 @@ import type {
   WalletDetailedAnalyticsDTO,
 } from '@hisabsetu/shared';
 import type { DatePreset, TrendGranularity } from '@hisabsetu/validation';
-import { ExpenseModel, UserProfileModel, WalletModel } from '../models/index.js';
+import {
+  ExpenseModel,
+  GroupExpenseModel,
+  GroupModel,
+  UserProfileModel,
+  WalletModel,
+} from '../models/index.js';
 import { getPeriodBounds, validateTimeZone } from '../utils/timezone.js';
 import { transactionService } from './categoryAndTransaction.service.js';
 
@@ -103,7 +109,7 @@ export const dashboardService = {
       Math.ceil((now.getTime() - monthBounds.startDate.getTime()) / (24 * 60 * 60 * 1000))
     );
 
-    const [wallets, expenseAgg] = await Promise.all([
+    const [wallets, expenseAgg, groupShareAgg] = await Promise.all([
       WalletModel.find({ userId, isArchived: false, isActive: true })
         .select('_id currency currentBalanceMinor isDefault')
         .lean(),
@@ -157,6 +163,24 @@ export const dashboardService = {
               { $sort: { totalMinor: -1 } },
               { $limit: 1 },
             ],
+          },
+        },
+      ]),
+      GroupExpenseModel.aggregate([
+        {
+          $match: {
+            isDeleted: false,
+            status: 'active',
+            'splits.userId': userObjectId,
+            expenseDate: { $gte: monthBounds.startDate, $lte: monthBounds.endDate },
+          },
+        },
+        { $unwind: '$splits' },
+        { $match: { 'splits.userId': userObjectId, 'splits.shareMinor': { $gt: 0 } } },
+        {
+          $group: {
+            _id: '$currency',
+            totalMinor: { $sum: '$splits.shareMinor' },
           },
         },
       ]),
@@ -235,6 +259,7 @@ export const dashboardService = {
       todayExpensesByCurrency: mapCurrencyTotals(facet.today ?? []),
       weekExpensesByCurrency: mapCurrencyTotals(facet.week ?? []),
       monthExpensesByCurrency,
+      monthGroupSharesByCurrency: mapCurrencyTotals(groupShareAgg ?? []),
       yearExpensesByCurrency: mapCurrencyTotals(facet.year ?? []),
       totalTransactionsCount: Number(facet.totalCount?.[0]?.count ?? 0),
       averageDailyExpenseByCurrency,
@@ -695,7 +720,57 @@ export const dashboardService = {
   },
 
   async getRecentTransactions(userId: string, limit = 10) {
-    return transactionService.listTransactions(userId, { limit });
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+    const [personal, groupExpenses] = await Promise.all([
+      transactionService.listTransactions(userId, { limit }),
+      GroupExpenseModel.find({
+        isDeleted: false,
+        status: 'active',
+        'splits.userId': userObjectId,
+      })
+        .sort({ expenseDate: -1, createdAt: -1 })
+        .limit(limit)
+        .lean(),
+    ]);
+
+    const groupIds = Array.from(new Set(groupExpenses.map((e) => e.groupId.toString())));
+    const groups =
+      groupIds.length > 0
+        ? await GroupModel.find({ _id: { $in: groupIds } })
+            .select('_id name')
+            .lean()
+        : [];
+    const groupNameMap = new Map(groups.map((g) => [g._id.toString(), g.name]));
+
+    const groupShareItems = groupExpenses
+      .map((e) => {
+        const mySplit = e.splits.find((s) => s.userId.toString() === userId);
+        if (!mySplit || mySplit.shareMinor <= 0) return null;
+        return {
+          id: e._id.toString(),
+          type: 'group_expense_share' as const,
+          title: e.title,
+          amountMinor: mySplit.shareMinor,
+          totalGroupAmountMinor: e.totalAmountMinor,
+          currency: e.currency,
+          transactionDate: e.expenseDate.toISOString(),
+          walletId: '',
+          groupId: e.groupId.toString(),
+          groupName: groupNameMap.get(e.groupId.toString()) ?? 'Group',
+          category: e.category,
+          notes: e.notes,
+          createdAt: e.createdAt.toISOString(),
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    return [...personal, ...groupShareItems]
+      .sort(
+        (a, b) =>
+          new Date(b.transactionDate).getTime() - new Date(a.transactionDate).getTime() ||
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      )
+      .slice(0, limit);
   },
 
   async getTopCategories(

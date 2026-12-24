@@ -15,6 +15,8 @@ export interface IUserProfile extends Document {
   userId: mongoose.Types.ObjectId;
   profileImage?: string;
   phoneNumber?: string;
+  upiId?: string;
+  upiDisplayName?: string;
   preferredLanguage: LanguageCode;
   preferredCurrency: CurrencyCode;
   timezone: string;
@@ -47,6 +49,8 @@ const userProfileSchema = new Schema<IUserProfile>(
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true, index: true },
     profileImage: { type: String },
     phoneNumber: { type: String, trim: true, maxlength: 20 },
+    upiId: { type: String, trim: true, maxlength: 320 },
+    upiDisplayName: { type: String, trim: true, maxlength: 80 },
     preferredLanguage: { type: String, enum: SUPPORTED_LANGUAGES, default: 'en' },
     preferredCurrency: {
       type: String,

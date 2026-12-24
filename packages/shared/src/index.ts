@@ -65,6 +65,8 @@ export interface UserDTO {
   isEmailVerified: boolean;
   avatarUrl?: string;
   phoneNumber?: string;
+  upiId?: string;
+  upiDisplayName?: string;
   preferredCurrency: CurrencyCode;
   language: LanguageCode;
   theme: ThemePreference;
@@ -146,7 +148,7 @@ export interface WalletTransferDTO {
 
 export interface FinancialTransactionDTO {
   id: string;
-  type: 'expense' | 'wallet_transfer';
+  type: 'expense' | 'wallet_transfer' | 'group_expense_share';
   title: string;
   amountMinor: number;
   currency: CurrencyCode;
@@ -155,6 +157,9 @@ export interface FinancialTransactionDTO {
   walletName?: string;
   toWalletId?: string;
   toWalletName?: string;
+  groupId?: string;
+  groupName?: string;
+  totalGroupAmountMinor?: number;
   category?: string;
   paymentMethod?: PaymentMethod;
   notes?: string;
@@ -279,7 +284,13 @@ export interface GroupSettlementDTO {
   toUserName?: string;
   amountMinor: number;
   currency: CurrencyCode;
-  status: 'completed' | 'cancelled' | 'reversed';
+  status: 'pending' | 'completed' | 'cancelled' | 'reversed';
+  paymentMethod?: 'manual' | 'upi';
+  walletId?: string;
+  upiId?: string;
+  upiRef?: string;
+  paymentStatus?: 'pending' | 'initiated' | 'paid' | 'failed' | 'cancelled';
+  isUserConfirmed?: boolean;
   notes?: string;
   settledAt: string;
   createdByUserId: string;
@@ -303,6 +314,8 @@ export interface SuggestedSettlementDTO {
   fromUserName: string;
   toUserId: string;
   toUserName: string;
+  toUserUpiId?: string;
+  toUserUpiDisplayName?: string;
   amountMinor: number;
 }
 
@@ -495,6 +508,7 @@ export interface DashboardOverviewDTO {
   todayExpensesByCurrency: CurrencyAmountDTO[];
   weekExpensesByCurrency: CurrencyAmountDTO[];
   monthExpensesByCurrency: CurrencyAmountDTO[];
+  monthGroupSharesByCurrency?: CurrencyAmountDTO[];
   yearExpensesByCurrency: CurrencyAmountDTO[];
   totalTransactionsCount: number;
   averageDailyExpenseByCurrency: CurrencyAmountDTO[];

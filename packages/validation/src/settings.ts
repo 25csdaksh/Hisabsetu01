@@ -19,6 +19,16 @@ export const updateProfileSettingsSchema = z.object({
   fullName: z.string().trim().min(2, 'Full name must be at least 2 characters').max(100).optional(),
   phoneNumber: z.string().trim().max(20).optional().nullable(),
   avatarUrl: z.string().trim().max(500).optional().nullable(),
+  upiId: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === '' || /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(val),
+      'Invalid UPI ID format (example: name@upi)'
+    )
+    .optional()
+    .nullable(),
+  upiDisplayName: z.string().trim().max(80).optional().nullable(),
 });
 
 export const requestEmailChangeSchema = z.object({

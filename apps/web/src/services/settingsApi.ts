@@ -12,7 +12,13 @@ export const settingsApi = {
     return apiRequest<SettingsDTO>('/settings');
   },
 
-  updateProfile(payload: { fullName?: string; phoneNumber?: string | null; avatarUrl?: string | null }) {
+  updateProfile(payload: {
+    fullName?: string;
+    phoneNumber?: string | null;
+    avatarUrl?: string | null;
+    upiId?: string | null;
+    upiDisplayName?: string | null;
+  }) {
     return apiRequest<{ user: UserDTO }>('/settings/profile', {
       method: 'PATCH',
       body: JSON.stringify(payload),

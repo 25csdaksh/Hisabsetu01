@@ -3,6 +3,7 @@ import {
   calculateGroupMemberBalances,
   calculateGroupSplits,
   calculateSuggestedSettlements,
+  fromMinorUnits,
   type SplitParticipantInput,
 } from '@hisabsetu/calculations';
 import type { SplitMethod } from '@hisabsetu/constants';
@@ -12,13 +13,17 @@ import type {
   GroupSettlementDTO,
   GroupSummaryDTO,
   PaginatedResponse,
+  SuggestedSettlementDTO,
 } from '@hisabsetu/shared';
+import { runWithTransaction } from '../config/database.js';
 import {
   GroupAuditLogModel,
   GroupExpenseModel,
   GroupMemberModel,
   GroupSettlementModel,
   UserModel,
+  UserProfileModel,
+  WalletModel,
   type IGroupExpense,
   type IGroupSettlement,
 } from '../models/index.js';
@@ -89,6 +94,12 @@ function toSettlementDTO(
     amountMinor: s.amountMinor,
     currency: s.currency,
     status: s.status,
+    paymentMethod: s.paymentMethod,
+    walletId: s.walletId?.toString(),
+    upiId: s.upiId,
+    upiRef: s.upiRef,
+    paymentStatus: s.paymentStatus,
+    isUserConfirmed: s.isUserConfirmed,
     notes: s.notes,
     settledAt: s.settledAt.toISOString(),
     createdByUserId: s.recordedByUserId.toString(),
@@ -514,6 +525,7 @@ export const groupLedgerService = {
 
     const suggestions = calculateSuggestedSettlements(balances);
     const outstandingTotalMinor = suggestions.reduce((acc, s) => acc + s.amountMinor, 0);
+    const enrichedSuggestions = await this.enrichSuggestionsWithUpi(suggestions, userId);
 
     return {
       groupId,
@@ -524,8 +536,43 @@ export const groupLedgerService = {
       settlementCount: Number(settlementStats[0]?.count ?? 0),
       outstandingTotalMinor,
       balances,
-      suggestions,
+      suggestions: enrichedSuggestions,
     };
+  },
+
+  async enrichSuggestionsWithUpi(
+    suggestions: SuggestedSettlementDTO[],
+    currentUserId: string
+  ): Promise<SuggestedSettlementDTO[]> {
+    // Privacy rule: only expose recipient UPI ID when currentUserId owes that recipient
+    const myPayeeIds = Array.from(
+      new Set(suggestions.filter((s) => s.fromUserId === currentUserId).map((s) => s.toUserId))
+    );
+    if (myPayeeIds.length === 0) return suggestions;
+
+    const profiles = await UserProfileModel.find({
+      userId: { $in: myPayeeIds },
+      upiId: { $exists: true, $ne: '' },
+    })
+      .select('userId upiId upiDisplayName')
+      .lean();
+    const profileMap = new Map(
+      profiles.map((p) => [
+        p.userId.toString(),
+        { upiId: p.upiId, upiDisplayName: p.upiDisplayName },
+      ])
+    );
+
+    return suggestions.map((s) => {
+      if (s.fromUserId !== currentUserId) return s;
+      const p = profileMap.get(s.toUserId);
+      if (!p?.upiId) return s;
+      return {
+        ...s,
+        toUserUpiId: p.upiId,
+        toUserUpiDisplayName: p.upiDisplayName,
+      };
+    });
   },
 
   async createSettlement(
@@ -677,5 +724,232 @@ export const groupLedgerService = {
 
     const { nameMap } = await getGroupMemberNameMap(groupId);
     return toSettlementDTO(settlement, nameMap);
+  },
+
+  async initiateUpiSettlement(
+    groupId: string,
+    userId: string,
+    input: {
+      toUserId: string;
+      amountMinor: number;
+      walletId?: string | null;
+      notes?: string;
+      idempotencyKey?: string;
+    }
+  ): Promise<{
+    settlement: GroupSettlementDTO;
+    upiUri: string;
+    recipientName: string;
+    recipientUpiId: string;
+  }> {
+    const { group } = await assertGroupAccess(groupId, userId);
+    assertGroupIsActive(group);
+
+    if (input.toUserId === userId) {
+      throw new BadRequestError('Cannot initiate a UPI settlement to yourself');
+    }
+
+    const { nameMap, activeUserIds } = await getGroupMemberNameMap(groupId);
+    if (!activeUserIds.has(input.toUserId)) {
+      throw new BadRequestError('Recipient must be an active member of this group');
+    }
+
+    const balances = await this.getBalances(groupId, userId);
+    const myBal = balances.find((b) => b.userId === userId);
+    const maxOwed = myBal ? Math.max(0, -myBal.netBalanceMinor) : 0;
+    if (input.amountMinor > maxOwed) {
+      throw new BadRequestError(
+        `Amount exceeds your outstanding owed balance (${maxOwed} minor units)`
+      );
+    }
+
+    const recipientProfile = await UserProfileModel.findOne({ userId: input.toUserId })
+      .select('upiId upiDisplayName')
+      .lean();
+    if (!recipientProfile?.upiId) {
+      throw new BadRequestError(
+        'Recipient has not added a UPI ID yet. Ask them to add one in Settings.'
+      );
+    }
+
+    // Validate optional wallet (never deduct on initiation!)
+    let linkedWalletId: string | undefined;
+    if (input.walletId) {
+      if (!mongoose.isValidObjectId(input.walletId)) {
+        throw new BadRequestError('Invalid wallet ID');
+      }
+      const wallet = await WalletModel.findOne({
+        _id: input.walletId,
+        userId,
+        isArchived: false,
+      }).lean();
+      if (!wallet) {
+        throw new NotFoundError('Selected wallet not found');
+      }
+      if (wallet.currency !== group.currency) {
+        throw new BadRequestError(
+          `Wallet currency (${wallet.currency}) must match settlement currency (${group.currency})`
+        );
+      }
+      if (wallet.currentBalanceMinor < input.amountMinor) {
+        throw new BadRequestError('Insufficient balance in selected wallet');
+      }
+      linkedWalletId = wallet._id.toString();
+    }
+
+    if (input.idempotencyKey) {
+      const existing = await GroupSettlementModel.findOne({
+        groupId,
+        recordedByUserId: userId,
+        idempotencyKey: input.idempotencyKey,
+      });
+      if (existing) {
+        const recipientName =
+          recipientProfile.upiDisplayName || nameMap.get(input.toUserId) || 'Recipient';
+        const upiRef = existing.upiRef ?? `HS-${existing._id.toString().slice(-8).toUpperCase()}`;
+        const amountStr = fromMinorUnits(existing.amountMinor, existing.currency).toFixed(2);
+        const upiUri = `upi://pay?pa=${encodeURIComponent(recipientProfile.upiId)}&pn=${encodeURIComponent(recipientName)}&am=${encodeURIComponent(amountStr)}&cu=${encodeURIComponent(existing.currency)}&tr=${encodeURIComponent(upiRef)}&tn=${encodeURIComponent(`HisabSetu ${group.name}`)}`;
+        return {
+          settlement: toSettlementDTO(existing, nameMap),
+          upiUri,
+          recipientName,
+          recipientUpiId: recipientProfile.upiId,
+        };
+      }
+    }
+
+    const upiRef = `HS-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const settlement = await GroupSettlementModel.create({
+      groupId,
+      fromUserId: userId,
+      toUserId: input.toUserId,
+      amountMinor: input.amountMinor,
+      currency: group.currency,
+      status: 'pending',
+      paymentMethod: 'upi',
+      walletId: linkedWalletId,
+      upiId: recipientProfile.upiId,
+      upiRef,
+      paymentStatus: 'initiated',
+      isUserConfirmed: false,
+      notes: input.notes,
+      recordedByUserId: userId,
+      idempotencyKey: input.idempotencyKey,
+    });
+
+    const recipientName =
+      recipientProfile.upiDisplayName || nameMap.get(input.toUserId) || 'Recipient';
+    const amountStr = fromMinorUnits(input.amountMinor, group.currency).toFixed(2);
+    const upiUri = `upi://pay?pa=${encodeURIComponent(recipientProfile.upiId)}&pn=${encodeURIComponent(recipientName)}&am=${encodeURIComponent(amountStr)}&cu=${encodeURIComponent(group.currency)}&tr=${encodeURIComponent(upiRef)}&tn=${encodeURIComponent(`HisabSetu ${group.name}`)}`;
+
+    return {
+      settlement: toSettlementDTO(settlement, nameMap),
+      upiUri,
+      recipientName,
+      recipientUpiId: recipientProfile.upiId,
+    };
+  },
+
+  async confirmUpiSettlement(
+    groupId: string,
+    userId: string,
+    settlementId: string,
+    outcome: 'paid' | 'failed' | 'cancelled'
+  ): Promise<GroupSettlementDTO> {
+    const { group } = await assertGroupAccess(groupId, userId);
+    assertGroupIsActive(group);
+
+    if (!mongoose.isValidObjectId(settlementId)) {
+      throw new BadRequestError('Invalid settlement ID');
+    }
+
+    const existing = await GroupSettlementModel.findOne({ _id: settlementId, groupId });
+    if (!existing) {
+      throw new NotFoundError('Settlement attempt not found');
+    }
+    if (existing.fromUserId.toString() !== userId) {
+      throw new ForbiddenError('Only the payer can confirm this UPI payment');
+    }
+
+    const { nameMap } = await getGroupMemberNameMap(groupId);
+
+    // Idempotent: already confirmed as paid -> never deduct again
+    if (existing.status === 'completed' && existing.paymentStatus === 'paid') {
+      return toSettlementDTO(existing, nameMap);
+    }
+    if (existing.status !== 'pending') {
+      throw new BadRequestError(`Settlement attempt is already ${existing.status}`);
+    }
+
+    if (outcome === 'failed' || outcome === 'cancelled') {
+      existing.status = 'cancelled';
+      existing.paymentStatus = outcome;
+      await existing.save();
+      return toSettlementDTO(existing, nameMap);
+    }
+
+    // Explicit user-reported paid confirmation: atomically complete settlement + optional wallet deduction
+    const updated = await runWithTransaction(async (session) => {
+      const opts = { session: session ?? undefined };
+      const settled = await GroupSettlementModel.findOneAndUpdate(
+        { _id: existing._id, status: 'pending' },
+        {
+          $set: {
+            status: 'completed',
+            paymentStatus: 'paid',
+            isUserConfirmed: true,
+            settledAt: new Date(),
+          },
+        },
+        { new: true, ...opts }
+      );
+      if (!settled) {
+        const current = await GroupSettlementModel.findById(existing._id).session(session ?? null);
+        if (current && current.status === 'completed') return current;
+        throw new BadRequestError('Settlement was already processed');
+      }
+
+      if (settled.walletId) {
+        const walletUpdate = await WalletModel.findOneAndUpdate(
+          {
+            _id: settled.walletId,
+            userId,
+            isArchived: false,
+            currency: settled.currency,
+            currentBalanceMinor: { $gte: settled.amountMinor },
+          },
+          { $inc: { currentBalanceMinor: -settled.amountMinor } },
+          { new: true, ...opts }
+        );
+        if (!walletUpdate) {
+          throw new BadRequestError(
+            'Insufficient wallet balance at confirmation time; wallet was not deducted.'
+          );
+        }
+      }
+
+      await GroupAuditLogModel.create(
+        [
+          {
+            groupId,
+            actorUserId: userId,
+            action: 'GROUP_SETTLEMENT_CREATED',
+            entityType: 'GroupSettlement',
+            entityId: settled._id.toString(),
+            after: {
+              amountMinor: settled.amountMinor,
+              paymentMethod: 'upi',
+              walletDeducted: Boolean(settled.walletId),
+              isUserConfirmed: true,
+            },
+          },
+        ],
+        opts
+      );
+
+      return settled;
+    });
+
+    return toSettlementDTO(updated, nameMap);
   },
 };

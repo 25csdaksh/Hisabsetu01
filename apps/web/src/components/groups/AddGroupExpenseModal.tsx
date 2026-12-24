@@ -12,6 +12,16 @@ import {
 import type { GroupMemberDTO } from '@hisabsetu/shared';
 import { groupApi } from '@/services/groupApi';
 
+function getPayerFieldError(rawValue: string, showZeroError: boolean): string | null {
+  const trimmed = rawValue.trim();
+  if (trimmed === '') return 'Enter amount';
+  const num = Number(trimmed);
+  if (!Number.isFinite(num)) return 'Enter amount';
+  if (num < 0) return 'Enter a positive amount';
+  if (num === 0) return showZeroError ? 'Enter a positive amount' : null;
+  return null;
+}
+
 export function AddGroupExpenseModal({
   groupId,
   currency,
@@ -34,15 +44,17 @@ export function AddGroupExpenseModal({
   const [expenseDate, setExpenseDate] = useState(new Date().toISOString().slice(0, 10));
   const [splitMethod, setSplitMethod] = useState<ActiveSplitMethod>('equal');
 
-  // A. Selectable participants
+  // Split Between: selectable participants
   const [selectedIds, setSelectedIds] = useState<string[]>(members.map((m) => m.userId));
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
 
-  // B. Multiple payers
+  // Paid By: multiple payers
   const [selectedPayerIds, setSelectedPayerIds] = useState<string[]>(
     defaultPayerId ? [defaultPayerId] : []
   );
   const [payerAmounts, setPayerAmounts] = useState<Record<string, string>>({});
+  const [touchedPayers, setTouchedPayers] = useState<Record<string, boolean>>({});
+  const [submitted, setSubmitted] = useState(false);
 
   const [notes, setNotes] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -54,48 +66,53 @@ export function AddGroupExpenseModal({
   }, [amountMajor, currency]);
 
   const payerValidation = useMemo(() => {
+    const fieldErrors: Record<string, string | null> = {};
     if (selectedPayerIds.length === 0) {
       return {
         payers: [] as Array<{ userId: string; amountMinor: number }>,
+        fieldErrors,
         totalPaidMinor: 0,
         remainingMinor: amountMinor,
-        error: 'Select at least one payer',
+        totalError: 'Select at least one payer',
       };
     }
 
     const payers: Array<{ userId: string; amountMinor: number }> = [];
     let totalPaidMinor = 0;
+    let hasFieldError = false;
 
     for (const uid of selectedPayerIds) {
-      const raw = Number(payerAmounts[uid] ?? 0);
-      if (!Number.isFinite(raw) || raw <= 0) {
-        return {
-          payers: [],
-          totalPaidMinor,
-          remainingMinor: amountMinor - totalPaidMinor,
-          error: 'Enter a positive amount for every selected payer',
-        };
+      const rawStr = payerAmounts[uid] ?? '';
+      const err = getPayerFieldError(rawStr, submitted || Boolean(touchedPayers[uid]));
+      fieldErrors[uid] = err;
+      const num = Number(rawStr.trim());
+      if (rawStr.trim() === '' || !Number.isFinite(num) || num <= 0) {
+        hasFieldError = true;
+        continue;
       }
-      const amt = toMinorUnits(raw, currency);
+      const amt = toMinorUnits(num, currency);
       payers.push({ userId: uid, amountMinor: amt });
       totalPaidMinor += amt;
     }
 
     const remainingMinor = amountMinor - totalPaidMinor;
-    if (amountMinor > 0 && remainingMinor !== 0) {
-      return {
-        payers,
-        totalPaidMinor,
-        remainingMinor,
-        error:
-          remainingMinor > 0
-            ? `Payer total is short by ${formatCurrency(remainingMinor, currency)}`
-            : `Payer total exceeds bill by ${formatCurrency(Math.abs(remainingMinor), currency)}`,
-      };
+    let totalError: string | null = null;
+    if (!hasFieldError && amountMinor > 0 && remainingMinor !== 0) {
+      totalError =
+        remainingMinor > 0
+          ? `Payer total is short by ${formatCurrency(remainingMinor, currency)}`
+          : `Payer total exceeds bill by ${formatCurrency(Math.abs(remainingMinor), currency)}`;
     }
 
-    return { payers, totalPaidMinor, remainingMinor: 0, error: null as string | null };
-  }, [selectedPayerIds, payerAmounts, amountMinor, currency]);
+    return {
+      payers: hasFieldError ? [] : payers,
+      fieldErrors,
+      totalPaidMinor,
+      remainingMinor,
+      totalError,
+      hasFieldError,
+    };
+  }, [selectedPayerIds, payerAmounts, amountMinor, currency, submitted, touchedPayers]);
 
   const splitPreview = useMemo(() => {
     if (amountMinor <= 0 || selectedIds.length === 0) {
@@ -126,8 +143,8 @@ export function AddGroupExpenseModal({
     mutationFn: async () => {
       if (!title.trim()) throw new Error('Description is required');
       if (amountMinor <= 0) throw new Error('Amount must be positive');
-      if (payerValidation.error || payerValidation.payers.length === 0) {
-        throw new Error(payerValidation.error ?? 'Invalid payers configuration');
+      if (payerValidation.hasFieldError || payerValidation.totalError || payerValidation.payers.length === 0) {
+        throw new Error(payerValidation.totalError ?? 'Please enter valid payer amounts');
       }
       if (!splitPreview.splits) throw new Error(splitPreview.error ?? 'Invalid split configuration');
 
@@ -159,6 +176,7 @@ export function AddGroupExpenseModal({
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['group', groupId] }),
         queryClient.invalidateQueries({ queryKey: ['groups'] }),
+        queryClient.invalidateQueries({ queryKey: ['dashboard'] }),
       ]);
       onClose();
     },
@@ -172,18 +190,16 @@ export function AddGroupExpenseModal({
   };
 
   const togglePayer = (uid: string) => {
-    setSelectedPayerIds((prev) => {
-      if (prev.includes(uid)) {
-        return prev.filter((id) => id !== uid);
-      }
-      return [...prev, uid];
-    });
+    setSelectedPayerIds((prev) =>
+      prev.includes(uid) ? prev.filter((id) => id !== uid) : [...prev, uid]
+    );
   };
 
   const canSubmit =
     !mutation.isPending &&
     amountMinor > 0 &&
-    !payerValidation.error &&
+    !payerValidation.hasFieldError &&
+    !payerValidation.totalError &&
     payerValidation.payers.length > 0 &&
     !splitPreview.error &&
     Boolean(splitPreview.splits);
@@ -205,6 +221,7 @@ export function AddGroupExpenseModal({
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            setSubmitted(true);
             setErrorMsg(null);
             mutation.mutate();
           }}
@@ -269,11 +286,82 @@ export function AddGroupExpenseModal({
             </div>
           </div>
 
-          {/* A. Who participated? */}
+          {/* 1. Paid By */}
           <div className="rounded-xl border border-border bg-background p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                A. Who participated? ({selectedIds.length} of {members.length} selected)
+                Paid By ({selectedPayerIds.length} payer(s))
+              </p>
+              <span className="text-xs font-semibold text-ink tabular-nums">
+                Paid: {formatCurrency(payerValidation.totalPaidMinor, currency)} /{' '}
+                {formatCurrency(amountMinor, currency)}
+              </span>
+            </div>
+
+            <div className="mt-2.5 space-y-2">
+              {members.map((m) => {
+                const isPayer = selectedPayerIds.includes(m.userId);
+                const fieldError = isPayer ? payerValidation.fieldErrors[m.userId] : null;
+                return (
+                  <div key={m.userId} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <label className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={isPayer}
+                          onChange={() => togglePayer(m.userId)}
+                          className="rounded border-border text-primary"
+                        />
+                        <span className="font-medium text-ink">{m.fullName}</span>
+                      </label>
+
+                      {isPayer && (
+                        <input
+                          type="number"
+                          step="0.01"
+                          placeholder={currency}
+                          value={payerAmounts[m.userId] ?? ''}
+                          onBlur={() =>
+                            setTouchedPayers((prev) => ({ ...prev, [m.userId]: true }))
+                          }
+                          onChange={(e) =>
+                            setPayerAmounts((prev) => ({ ...prev, [m.userId]: e.target.value }))
+                          }
+                          className="w-28 rounded-lg border border-border bg-surface px-2.5 py-1 text-right text-xs outline-none focus:border-primary"
+                        />
+                      )}
+                    </div>
+                    {isPayer && fieldError && (
+                      <p className="text-right text-[11px] font-medium text-red-600">
+                        {fieldError}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {amountMinor > 0 &&
+            payerValidation.remainingMinor === 0 &&
+            !payerValidation.hasFieldError &&
+            !payerValidation.totalError ? (
+              <p className="mt-2 text-xs font-semibold text-success">
+                Payer contributions match total bill ({formatCurrency(amountMinor, currency)}).
+              </p>
+            ) : (
+              payerValidation.totalError && (
+                <p className="mt-2 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                  {payerValidation.totalError}
+                </p>
+              )
+            )}
+          </div>
+
+          {/* 2. Split Between (Merged Participant Selection + Split Method + Calculated Shares) */}
+          <div className="rounded-xl border border-border bg-background p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                Split Between ({selectedIds.length} of {members.length} selected)
               </p>
               <div className="flex gap-2">
                 <button
@@ -292,6 +380,8 @@ export function AddGroupExpenseModal({
                 </button>
               </div>
             </div>
+
+            {/* 1. Participant selection */}
             <div className="mt-2.5 flex flex-wrap gap-2">
               {members.map((m) => {
                 const checked = selectedIds.includes(m.userId);
@@ -312,72 +402,10 @@ export function AddGroupExpenseModal({
                 );
               })}
             </div>
-          </div>
 
-          {/* B. Who paid? (Multiple Payers) */}
-          <div className="rounded-xl border border-border bg-background p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                B. Who paid? ({selectedPayerIds.length} payer(s))
-              </p>
-              <span className="text-xs font-semibold text-ink tabular-nums">
-                Paid: {formatCurrency(payerValidation.totalPaidMinor, currency)} /{' '}
-                {formatCurrency(amountMinor, currency)}
-              </span>
-            </div>
-
-            <div className="mt-2.5 space-y-2">
-              {members.map((m) => {
-                const isPayer = selectedPayerIds.includes(m.userId);
-                return (
-                  <div key={m.userId} className="flex items-center justify-between gap-2 text-sm">
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={isPayer}
-                        onChange={() => togglePayer(m.userId)}
-                        className="rounded border-border text-primary"
-                      />
-                      <span className="font-medium text-ink">{m.fullName}</span>
-                    </label>
-
-                    {isPayer && (
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0.01"
-                        placeholder={currency}
-                        value={payerAmounts[m.userId] ?? ''}
-                        onChange={(e) =>
-                          setPayerAmounts((prev) => ({ ...prev, [m.userId]: e.target.value }))
-                        }
-                        className="w-28 rounded-lg border border-border bg-surface px-2.5 py-1 text-right text-xs outline-none focus:border-primary"
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {amountMinor > 0 && payerValidation.remainingMinor === 0 && !payerValidation.error ? (
-              <p className="mt-2 text-xs font-semibold text-success">
-                Payer contributions match total bill ({formatCurrency(amountMinor, currency)}).
-              </p>
-            ) : (
-              payerValidation.error && (
-                <p className="mt-2 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                  {payerValidation.error}
-                </p>
-              )
-            )}
-          </div>
-
-          {/* C. Expense Split (Selected Participants Only) */}
-          <div className="rounded-xl border border-border bg-background p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                C. Expense Split (Selected Participants Only)
-              </p>
+            {/* 2. Split method selection */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+              <label className="text-xs font-semibold text-ink">Split Method</label>
               <select
                 value={splitMethod}
                 onChange={(e) => setSplitMethod(e.target.value as ActiveSplitMethod)}
@@ -396,6 +424,7 @@ export function AddGroupExpenseModal({
               </p>
             )}
 
+            {/* 3. Calculated participant-wise shares */}
             <div className="mt-2.5 space-y-2">
               {selectedIds.length === 0 ? (
                 <p className="text-xs text-ink-muted">Select at least one participant above.</p>

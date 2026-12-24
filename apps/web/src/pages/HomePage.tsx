@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUpRight, Plus, RefreshCw, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@hisabsetu/calculations';
 import {
   GROUP_CATEGORY_LABELS,
@@ -46,6 +46,7 @@ function CurrencyTotals({
 
 export function HomePage() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const preferredCurrency = user?.preferredCurrency ?? 'INR';
 
@@ -222,6 +223,14 @@ export function HomePage() {
                     overview?.averageDailyExpenseByCurrency?.[0]?.currency ?? preferredCurrency
                   )}
                 </p>
+                {(overview?.monthGroupSharesByCurrency ?? []).length > 0 && (
+                  <p className="mt-1 text-[11px] text-[#A3F738]">
+                    Group share:{' '}
+                    {(overview?.monthGroupSharesByCurrency ?? [])
+                      .map((item) => formatCurrency(item.amountMinor, item.currency))
+                      .join(' • ')}
+                  </p>
+                )}
               </div>
               <div>
                 <p className="text-xs text-slate-400">This Year</p>
@@ -454,11 +463,17 @@ export function HomePage() {
                 recentItems.map((tx) => {
                   const key = `${tx.type}_${tx.id}`;
                   const isSelected = activeTx && `${activeTx.type}_${activeTx.id}` === key;
+                  const isGroupShare = tx.type === 'group_expense_share';
                   return (
                     <button
                       key={key}
                       type="button"
-                      onClick={() => setSelectedTxId(key)}
+                      onClick={() => {
+                        setSelectedTxId(key);
+                        if (isGroupShare && tx.groupId) {
+                          navigate(`/groups/${tx.groupId}/expenses`);
+                        }
+                      }}
                       className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-all ${
                         isSelected
                           ? 'hs-row-selected shadow-sm'
@@ -466,14 +481,29 @@ export function HomePage() {
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{tx.title}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="truncate text-sm font-semibold">{tx.title}</p>
+                          {isGroupShare && (
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                                isSelected
+                                  ? 'bg-[#A3F738]/20 text-[#A3F738]'
+                                  : 'bg-primary-light text-primary'
+                              }`}
+                            >
+                              Group Share
+                            </span>
+                          )}
+                        </div>
                         <p
                           className={`truncate text-xs ${
                             isSelected ? 'text-slate-300' : 'text-ink-muted'
                           }`}
                         >
-                          {tx.category ?? 'Wallet Transfer'} •{' '}
-                          {new Date(tx.transactionDate).toLocaleDateString()}
+                          {isGroupShare
+                            ? `${tx.groupName ?? 'Group'} • ${tx.category ?? 'Shared'}`
+                            : (tx.category ?? 'Wallet Transfer')}{' '}
+                          • {new Date(tx.transactionDate).toLocaleDateString()}
                         </p>
                       </div>
                       <div className="shrink-0 text-right">
@@ -489,6 +519,15 @@ export function HomePage() {
                           {tx.type === 'wallet_transfer' ? '⇄ ' : '-'}
                           {formatCurrency(tx.amountMinor, tx.currency)}
                         </span>
+                        {isGroupShare && tx.totalGroupAmountMinor && (
+                          <p
+                            className={`text-[10px] tabular-nums ${
+                              isSelected ? 'text-slate-400' : 'text-ink-muted'
+                            }`}
+                          >
+                            of {formatCurrency(tx.totalGroupAmountMinor, tx.currency)}
+                          </p>
+                        )}
                       </div>
                     </button>
                   );

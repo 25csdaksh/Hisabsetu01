@@ -11,6 +11,7 @@ import {
 } from '@hisabsetu/constants';
 import type { SuggestedSettlementDTO } from '@hisabsetu/shared';
 import { AddGroupExpenseModal } from '@/components/groups/AddGroupExpenseModal';
+import { UpiSettlementModal } from '@/components/groups/UpiSettlementModal';
 import { useAuth } from '@/context/AuthContext';
 import { groupApi } from '@/services/groupApi';
 
@@ -29,6 +30,7 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
   const [inviteMsg, setInviteMsg] = useState<string | null>(null);
 
   const [settleTarget, setSettleTarget] = useState<SuggestedSettlementDTO | null>(null);
+  const [upiTarget, setUpiTarget] = useState<SuggestedSettlementDTO | null>(null);
   const [settleMajor, setSettleMajor] = useState('');
   const [settleNote, setSettleNote] = useState('');
   const [settleError, setSettleError] = useState<string | null>(null);
@@ -407,19 +409,30 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
                       </p>
                     </div>
                     {!isArchived && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSettleTarget(s);
-                          setSettleMajor(String(fromMinorUnits(s.amountMinor, group.currency)));
-                          setSettleNote('');
-                          setSettleError(null);
-                        }}
-                        className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Settle
-                      </button>
+                      <div className="flex flex-wrap gap-2">
+                        {s.fromUserId === user?.id && (
+                          <button
+                            type="button"
+                            onClick={() => setUpiTarget(s)}
+                            className="inline-flex items-center gap-1 rounded-xl border border-primary/40 bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary-light/80"
+                          >
+                            Pay via UPI
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSettleTarget(s);
+                            setSettleMajor(String(fromMinorUnits(s.amountMinor, group.currency)));
+                            setSettleNote('');
+                            setSettleError(null);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-xl bg-primary px-3 py-1.5 text-xs font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          Settle
+                        </button>
+                      </div>
                     )}
                   </div>
                 ))}
@@ -626,6 +639,16 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
             </form>
           </div>
         </div>
+      )}
+
+      {upiTarget && (
+        <UpiSettlementModal
+          groupId={groupId}
+          groupName={group.name}
+          currency={group.currency}
+          target={upiTarget}
+          onClose={() => setUpiTarget(null)}
+        />
       )}
 
       {settleTarget && (

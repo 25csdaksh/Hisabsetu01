@@ -224,12 +224,14 @@ export const groupController = {
   },
 
   async suggestions(req: Request, res: Response) {
+    const userId = getUserId(req);
     const balances = await groupLedgerService.getBalances(
       String(req.params.groupId),
-      getUserId(req)
+      userId
     );
     const suggestions = calculateSuggestedSettlements(balances);
-    res.status(200).json({ success: true, data: { suggestions } });
+    const enriched = await groupLedgerService.enrichSuggestionsWithUpi(suggestions, userId);
+    res.status(200).json({ success: true, data: { suggestions: enriched } });
   },
 
   // Settlements
@@ -266,5 +268,24 @@ export const groupController = {
       String(req.params.settlementId)
     );
     res.status(200).json({ success: true, message: 'Settlement reversed', data: { settlement } });
+  },
+
+  async initiateUpiSettlement(req: Request, res: Response) {
+    const result = await groupLedgerService.initiateUpiSettlement(
+      String(req.params.groupId),
+      getUserId(req),
+      req.body
+    );
+    res.status(201).json({ success: true, message: 'UPI payment initiated', data: result });
+  },
+
+  async confirmUpiSettlement(req: Request, res: Response) {
+    const settlement = await groupLedgerService.confirmUpiSettlement(
+      String(req.params.groupId),
+      getUserId(req),
+      String(req.params.settlementId),
+      req.body.outcome
+    );
+    res.status(200).json({ success: true, message: 'UPI payment status updated', data: { settlement } });
   },
 };

@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
@@ -52,6 +52,8 @@ export function SettingsPage() {
   // Profile form state
   const [fullName, setFullName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
+  const [upiId, setUpiId] = useState('');
+  const [upiDisplayName, setUpiDisplayName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [emailPassword, setEmailPassword] = useState('');
   const [emailOtp, setEmailOtp] = useState('');
@@ -86,6 +88,8 @@ export function SettingsPage() {
     if (!user) return;
     setFullName(user.fullName);
     setPhoneNumber(user.phoneNumber ?? '');
+    setUpiId(user.upiId ?? '');
+    setUpiDisplayName(user.upiDisplayName ?? '');
     setLanguage(user.language);
     setTimezone(user.notificationPreferences.timezone || 'Asia/Kolkata');
     setDateFormat((user.dateFormat as DateFormat) || 'DD/MM/YYYY');
@@ -119,6 +123,8 @@ export function SettingsPage() {
       settingsApi.updateProfile({
         fullName: fullName.trim(),
         phoneNumber: phoneNumber.trim() || null,
+        upiId: upiId.trim() || null,
+        upiDisplayName: upiDisplayName.trim() || null,
       }),
     onSuccess: () => handleSuccess('Profile updated successfully.'),
     onError: handleError,
@@ -289,6 +295,30 @@ export function SettingsPage() {
               value={phoneNumber}
               onChange={(e) => setPhoneNumber(e.target.value)}
               placeholder="+91 ..."
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-ink-muted">
+              UPI ID (VPA) for Receiving Group Settlements
+            </label>
+            <input
+              type="text"
+              value={upiId}
+              onChange={(e) => setUpiId(e.target.value)}
+              placeholder="name@upi"
+              className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-ink-muted">
+              UPI Display Name (optional)
+            </label>
+            <input
+              type="text"
+              value={upiDisplayName}
+              onChange={(e) => setUpiDisplayName(e.target.value)}
+              placeholder="Name shown in UPI app"
               className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             />
           </div>

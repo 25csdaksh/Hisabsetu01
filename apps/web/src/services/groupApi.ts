@@ -204,6 +204,41 @@ export const groupApi = {
     );
   },
 
+  initiateUpiSettlement(
+    groupId: string,
+    payload: {
+      toUserId: string;
+      amountMinor: number;
+      walletId?: string | null;
+      notes?: string;
+      idempotencyKey?: string;
+    }
+  ) {
+    return apiRequest<{
+      settlement: GroupSettlementDTO;
+      upiUri: string;
+      recipientName: string;
+      recipientUpiId: string;
+    }>(`/groups/${groupId}/settlements/upi/initiate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  confirmUpiSettlement(
+    groupId: string,
+    settlementId: string,
+    outcome: 'paid' | 'failed' | 'cancelled'
+  ) {
+    return apiRequest<{ settlement: GroupSettlementDTO }>(
+      `/groups/${groupId}/settlements/${settlementId}/upi/confirm`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ outcome }),
+      }
+    );
+  },
+
   getActivity(groupId: string) {
     return apiRequest<{ logs: GroupAuditLogDTO[] }>(`/groups/${groupId}/activity`);
   },

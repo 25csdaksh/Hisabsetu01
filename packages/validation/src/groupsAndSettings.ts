@@ -105,6 +105,18 @@ export const createSettlementSchema = z.object({
   idempotencyKey: z.string().trim().max(100).optional(),
 });
 
+export const initiateUpiSettlementSchema = z.object({
+  toUserId: z.string().min(1, 'Recipient is required'),
+  amountMinor: z.number().int().positive('Settlement amount must be positive'),
+  walletId: z.string().min(1).optional().nullable(),
+  notes: z.string().trim().max(300).optional(),
+  idempotencyKey: z.string().trim().max(100).optional(),
+});
+
+export const confirmUpiSettlementSchema = z.object({
+  outcome: z.enum(['paid', 'failed', 'cancelled']),
+});
+
 export const updateSettingsSchema = z.object({
   preferredCurrency: currencyEnum.optional(),
   language: z.enum(SUPPORTED_LANGUAGES).optional(),

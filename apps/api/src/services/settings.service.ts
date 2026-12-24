@@ -59,6 +59,8 @@ function toUserDTO(user: IUser, profile?: IUserProfile | null): UserDTO {
     isEmailVerified: user.isEmailVerified,
     avatarUrl: profile?.profileImage,
     phoneNumber: profile?.phoneNumber,
+    upiId: profile?.upiId,
+    upiDisplayName: profile?.upiDisplayName,
     preferredCurrency: profile?.preferredCurrency ?? 'INR',
     language: profile?.preferredLanguage ?? 'en',
     theme: profile?.theme ?? 'light',
@@ -140,7 +142,13 @@ export const settingsService = {
 
   async updateProfile(
     userId: string,
-    input: { fullName?: string; phoneNumber?: string | null; avatarUrl?: string | null }
+    input: {
+      fullName?: string;
+      phoneNumber?: string | null;
+      avatarUrl?: string | null;
+      upiId?: string | null;
+      upiDisplayName?: string | null;
+    }
   ): Promise<UserDTO> {
     const { user } = await getUserAndProfile(userId);
 
@@ -163,6 +171,20 @@ export const settingsService = {
         profileUnset.profileImage = 1;
       } else {
         profileUpdate.profileImage = input.avatarUrl.trim();
+      }
+    }
+    if (input.upiId !== undefined) {
+      if (input.upiId === null || input.upiId === '') {
+        profileUnset.upiId = 1;
+      } else {
+        profileUpdate.upiId = input.upiId.trim();
+      }
+    }
+    if (input.upiDisplayName !== undefined) {
+      if (input.upiDisplayName === null || input.upiDisplayName === '') {
+        profileUnset.upiDisplayName = 1;
+      } else {
+        profileUpdate.upiDisplayName = input.upiDisplayName.trim();
       }
     }
 

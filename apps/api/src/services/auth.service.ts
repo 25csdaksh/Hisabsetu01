@@ -69,6 +69,8 @@ function toUserDTO(user: IUser, profile?: IUserProfile | null): UserDTO {
     isEmailVerified: user.isEmailVerified,
     avatarUrl: profile?.profileImage,
     phoneNumber: profile?.phoneNumber,
+    upiId: profile?.upiId,
+    upiDisplayName: profile?.upiDisplayName,
     preferredCurrency: profile?.preferredCurrency ?? 'INR',
     language: profile?.preferredLanguage ?? 'en',
     theme: profile?.theme ?? 'light',

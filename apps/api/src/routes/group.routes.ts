@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import {
+  confirmUpiSettlementSchema,
   createGroupExpenseSchema,
   createGroupSchema,
   createSettlementSchema,
   groupExpenseQuerySchema,
+  initiateUpiSettlementSchema,
   inviteGroupMemberSchema,
   updateGroupExpenseSchema,
   updateGroupSchema,
@@ -84,6 +86,16 @@ router.get('/:groupId/settlements/:settlementId', asyncHandler(groupController.g
 router.post(
   '/:groupId/settlements/:settlementId/reverse',
   asyncHandler(groupController.reverseSettlement)
+);
+router.post(
+  '/:groupId/settlements/upi/initiate',
+  validateBody(initiateUpiSettlementSchema),
+  asyncHandler(groupController.initiateUpiSettlement)
+);
+router.post(
+  '/:groupId/settlements/:settlementId/upi/confirm',
+  validateBody(confirmUpiSettlementSchema),
+  asyncHandler(groupController.confirmUpiSettlement)
 );
 
 export const groupRoutes = router;
