@@ -1,6 +1,6 @@
 import type { ApiResponse } from '@hisabsetu/shared';
 
-const REQUEST_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 45_000;
 
 export function resolveApiBaseUrl(
   rawEnvUrl = import.meta.env.VITE_API_BASE_URL,
