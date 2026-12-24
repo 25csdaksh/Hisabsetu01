@@ -56,12 +56,15 @@ if (
   throw new Error('Production JWT secrets must be explicitly configured via environment variables');
 }
 
+const firstCorsOrigin = raw.CORS_ORIGIN.split(',')[0]?.trim().replace(/\/+$/, '');
+const explicitWebUrl = raw.WEB_APP_URL?.trim() || process.env.WEB_URL?.trim();
+
 export const env = {
   ...raw,
   OTP_HMAC_SECRET: raw.OTP_HMAC_SECRET ?? raw.JWT_ACCESS_SECRET,
   API_PORT: raw.PORT ?? raw.API_PORT,
   API_URL: raw.API_BASE_URL ?? raw.API_URL,
-  WEB_URL: raw.WEB_APP_URL ?? raw.WEB_URL,
+  WEB_URL: explicitWebUrl || firstCorsOrigin || raw.WEB_URL,
   JWT_ACCESS_EXPIRES_IN: raw.ACCESS_TOKEN_EXPIRES_IN ?? raw.JWT_ACCESS_EXPIRES_IN,
   JWT_REFRESH_EXPIRES_IN: raw.REFRESH_TOKEN_EXPIRES_IN ?? raw.JWT_REFRESH_EXPIRES_IN,
 };
