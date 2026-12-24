@@ -20,8 +20,10 @@ import { formatCurrency, fromMinorUnits } from '@hisabsetu/calculations';
 import { PAYMENT_METHOD_LABELS, type CurrencyCode } from '@hisabsetu/constants';
 import type { CurrencyAmountDTO } from '@hisabsetu/shared';
 import type { DatePreset, TrendGranularity } from '@hisabsetu/validation';
+import { ExpenseFormModal } from '@/components/finance/ExpenseFormModal';
 import { useAuth } from '@/context/AuthContext';
 import { dashboardApi } from '@/services/dashboardApi';
+import { financeApi } from '@/services/financeApi';
 
 const CHART_COLORS = ['#A3F738', '#11161A', '#334155', '#64748B', '#D99A32', '#D84C4C', '#94A3B8'];
 
@@ -54,6 +56,13 @@ export function HomePage() {
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
+  const [showAddExpense, setShowAddExpense] = useState(false);
+
+  const walletsListQuery = useQuery({
+    queryKey: ['wallets', { includeArchived: false }],
+    queryFn: () => financeApi.listWallets({ includeArchived: false }),
+    enabled: showAddExpense,
+  });
 
   const filterParams = useMemo(
     () => ({
@@ -170,13 +179,14 @@ export function HomePage() {
               Refresh
             </button>
 
-            <Link
-              to="/expenses"
+            <button
+              type="button"
+              onClick={() => setShowAddExpense(true)}
               className="hs-lime-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Expense
-            </Link>
+            </button>
           </div>
         </div>
 
@@ -535,6 +545,13 @@ export function HomePage() {
             ))}
           </div>
         </section>
+      )}
+
+      {showAddExpense && (
+        <ExpenseFormModal
+          wallets={walletsListQuery.data?.wallets ?? []}
+          onClose={() => setShowAddExpense(false)}
+        />
       )}
     </div>
   );
