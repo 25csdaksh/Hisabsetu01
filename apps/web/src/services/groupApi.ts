@@ -135,7 +135,7 @@ export const groupApi = {
       title: string;
       totalAmountMinor: number;
       paidByUserId?: string;
-      payers?: Array<{ userId: string; paidMinor: number }>;
+      payers?: Array<{ userId: string; amountMinor: number }>;
       category: string;
       description?: string;
       notes?: string;

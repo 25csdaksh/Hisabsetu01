@@ -37,7 +37,6 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
   const [editName, setEditName] = useState('');
   const [editDescription, setEditDescription] = useState('');
   const [editCategory, setEditCategory] = useState<GroupCategory>('friends');
-  const [expandedExpenseId, setExpandedExpenseId] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
 
   const groupQuery = useQuery({
@@ -308,104 +307,48 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
             <p className="p-8 text-center text-sm text-ink-muted">No group expenses yet.</p>
           ) : (
             <div className="divide-y divide-gray-100">
-              {(expensesQuery.data?.items ?? []).map((exp) => {
-                const expPayers =
-                  exp.payers && exp.payers.length > 0
-                    ? exp.payers
-                    : [
-                        {
-                          userId: exp.paidByUserId,
-                          userName: exp.paidByName ?? 'Member',
-                          paidMinor: exp.totalAmountMinor,
-                        },
-                      ];
-                const isExpanded = expandedExpenseId === exp.id;
-                const payerSummary =
-                  expPayers.length > 1
-                    ? `${expPayers.length} payers (${expPayers
-                        .map((p) => `${p.userName ?? 'Member'} ${formatCurrency(p.paidMinor, exp.currency)}`)
-                        .join(', ')})`
-                    : expPayers[0].userName ?? 'Member';
-
-                return (
-                  <div key={exp.id} className="p-4">
-                    <div className="flex items-center justify-between gap-3">
+              {(expensesQuery.data?.items ?? []).map((exp) => (
+                <div key={exp.id} className="flex items-center justify-between p-4">
+                  <div>
+                    <p className="font-semibold text-ink">{exp.title}</p>
+                    <p className="text-xs text-ink-muted">
+                      Paid by{' '}
+                      {exp.payers && exp.payers.length > 1
+                        ? exp.payers
+                            .map(
+                              (p) =>
+                                `${p.userName ?? 'Member'} ${formatCurrency(
+                                  p.amountMinor,
+                                  exp.currency
+                                )}`
+                            )
+                            .join(', ')
+                        : (exp.paidByName ?? 'Member')}{' '}
+                      • {SPLIT_METHOD_LABELS[exp.splitMethod] ?? exp.splitMethod} split •{' '}
+                      {exp.splits.length} participant(s) •{' '}
+                      {new Date(exp.expenseDate).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-heading font-bold text-primary">
+                      {formatCurrency(exp.totalAmountMinor, exp.currency)}
+                    </span>
+                    {!isArchived && (isAdmin || exp.createdByUserId === user?.id) && (
                       <button
                         type="button"
-                        onClick={() => setExpandedExpenseId(isExpanded ? null : exp.id)}
-                        className="min-w-0 flex-1 text-left"
+                        onClick={() => {
+                          if (window.confirm(`Delete "${exp.title}"?`)) {
+                            void groupApi.deleteExpense(groupId, exp.id).then(invalidateGroup);
+                          }
+                        }}
+                        className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
                       >
-                        <p className="font-semibold text-ink">{exp.title}</p>
-                        <p className="text-xs text-ink-muted">
-                          Paid by {payerSummary} •{' '}
-                          {SPLIT_METHOD_LABELS[exp.splitMethod] ?? exp.splitMethod} split •{' '}
-                          {exp.splits.length} participant(s) •{' '}
-                          {new Date(exp.expenseDate).toLocaleDateString()}
-                        </p>
+                        <Trash2 className="h-4 w-4" />
                       </button>
-                      <div className="flex shrink-0 items-center gap-3">
-                        <span className="font-heading font-bold text-primary tabular-nums">
-                          {formatCurrency(exp.totalAmountMinor, exp.currency)}
-                        </span>
-                        {!isArchived && (isAdmin || exp.createdByUserId === user?.id) && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (window.confirm(`Delete "${exp.title}"?`)) {
-                                void groupApi.deleteExpense(groupId, exp.id).then(invalidateGroup);
-                              }
-                            }}
-                            className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {isExpanded && (
-                      <div className="mt-3 grid gap-3 rounded-xl border border-border bg-background/60 p-3.5 text-xs sm:grid-cols-2">
-                        <div>
-                          <p className="font-semibold uppercase text-ink-muted">Payers</p>
-                          <div className="mt-1.5 space-y-1">
-                            {expPayers.map((p) => (
-                              <div key={p.userId} className="flex justify-between gap-2">
-                                <span className="text-ink">{p.userName ?? 'Member'}</span>
-                                <span className="font-semibold text-ink tabular-nums">
-                                  {formatCurrency(p.paidMinor, exp.currency)}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div>
-                          <p className="font-semibold uppercase text-ink-muted">
-                            Participants ({exp.splits.length})
-                          </p>
-                          <div className="mt-1.5 space-y-1">
-                            {exp.splits.map((s) => (
-                              <div key={s.userId} className="flex justify-between gap-2">
-                                <span className="text-ink">{s.userName ?? 'Member'}</span>
-                                <span className="font-semibold text-primary tabular-nums">
-                                  {formatCurrency(s.shareMinor, exp.currency)}
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {(exp.description || exp.notes) && (
-                          <div className="sm:col-span-2 border-t border-border pt-2 text-ink-muted">
-                            {exp.description && <p>Summary: {exp.description}</p>}
-                            {exp.notes && <p>Notes: {exp.notes}</p>}
-                          </div>
-                        )}
-                      </div>
                     )}
                   </div>
-                );
-              })}
+                </div>
+              ))}
             </div>
           )}
         </div>

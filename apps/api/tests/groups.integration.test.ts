@@ -313,4 +313,110 @@ describe('Phase 5 Group Expense Management Integration Tests', () => {
       .set('Authorization', `Bearer ${daksh.token}`);
     expect(dashCheck.body.data.totalTransactionsCount).toBe(0);
   });
+
+  it('supports multiple payers, non-participant payers, subset participants, and validates payer totals', async () => {
+    const alice = await createUser('Alice', 'alice@hisabsetu.app');
+    const bob = await createUser('Bob', 'bob@hisabsetu.app');
+    const carol = await createUser('Carol', 'carol@hisabsetu.app');
+    const dave = await createUser('Dave', 'dave@hisabsetu.app');
+
+    const gRes = await request(app)
+      .post('/api/v1/groups')
+      .set('Authorization', `Bearer ${alice.token}`)
+      .send({ name: 'Dinner Group', category: 'friends', currency: 'INR' });
+    const groupId = gRes.body.data.group.id as string;
+
+    for (const member of [
+      { ...bob, email: 'bob@hisabsetu.app' },
+      { ...carol, email: 'carol@hisabsetu.app' },
+      { ...dave, email: 'dave@hisabsetu.app' },
+    ]) {
+      const inv = await request(app)
+        .post(`/api/v1/groups/${groupId}/invitations`)
+        .set('Authorization', `Bearer ${alice.token}`)
+        .send({ email: member.email });
+      const invId = inv.body.data.invitation.id as string;
+      await request(app)
+        .post(`/api/v1/invitations/id/${invId}/accept`)
+        .set('Authorization', `Bearer ${member.token}`);
+    }
+
+    // Mismatched payer total rejected
+    const badPayers = await request(app)
+      .post(`/api/v1/groups/${groupId}/expenses`)
+      .set('Authorization', `Bearer ${alice.token}`)
+      .send({
+        title: 'Bad Payer Sum',
+        totalAmountMinor: 800000,
+        payers: [
+          { userId: alice.userId, amountMinor: 100000 },
+          { userId: bob.userId, amountMinor: 200000 },
+        ],
+        category: 'Food & Dining',
+        expenseDate: '2026-12-25',
+        splitMethod: 'equal',
+        participants: [{ userId: alice.userId }, { userId: bob.userId }],
+      });
+    expect(badPayers.status).toBe(400);
+
+    // Duplicate payer rejected
+    const dupPayers = await request(app)
+      .post(`/api/v1/groups/${groupId}/expenses`)
+      .set('Authorization', `Bearer ${alice.token}`)
+      .send({
+        title: 'Duplicate Payer',
+        totalAmountMinor: 20000,
+        payers: [
+          { userId: alice.userId, amountMinor: 10000 },
+          { userId: alice.userId, amountMinor: 10000 },
+        ],
+        category: 'Food & Dining',
+        expenseDate: '2026-12-25',
+        splitMethod: 'equal',
+        participants: [{ userId: alice.userId }],
+      });
+    expect(dupPayers.status).toBe(400);
+
+    // Valid multi-payer expense: Alice paid 1000, Carol (NON-participant) paid 3000.
+    // Only Alice & Bob share the 4000 bill equally (2000 each). Dave gets 0.
+    const ok = await request(app)
+      .post(`/api/v1/groups/${groupId}/expenses`)
+      .set('Authorization', `Bearer ${alice.token}`)
+      .send({
+        title: 'Multi-Payer Dinner',
+        totalAmountMinor: 400000,
+        payers: [
+          { userId: alice.userId, amountMinor: 100000 },
+          { userId: carol.userId, amountMinor: 300000 },
+        ],
+        category: 'Food & Dining',
+        expenseDate: '2026-12-25',
+        splitMethod: 'equal',
+        participants: [{ userId: alice.userId }, { userId: bob.userId }],
+      });
+    expect(ok.status).toBe(201);
+    expect(ok.body.data.expense.payers).toHaveLength(2);
+    expect(ok.body.data.expense.splits).toHaveLength(2);
+
+    const summary = await request(app)
+      .get(`/api/v1/groups/${groupId}/summary`)
+      .set('Authorization', `Bearer ${alice.token}`);
+    expect(summary.status).toBe(200);
+    const balances = summary.body.data.balances as Array<{
+      userId: string;
+      totalPaidMinor: number;
+      totalShareMinor: number;
+      netBalanceMinor: number;
+    }>;
+
+    // Alice: paid 1000, share 2000 -> -1000
+    expect(balances.find((b) => b.userId === alice.userId)?.netBalanceMinor).toBe(-100000);
+    // Bob: paid 0, share 2000 -> -2000
+    expect(balances.find((b) => b.userId === bob.userId)?.netBalanceMinor).toBe(-200000);
+    // Carol (non-participant payer): paid 3000, share 0 -> +3000
+    expect(balances.find((b) => b.userId === carol.userId)?.netBalanceMinor).toBe(300000);
+    // Dave (unselected non-payer): 0
+    expect(balances.find((b) => b.userId === dave.userId)?.netBalanceMinor).toBe(0);
+    expect(balances.reduce((acc, b) => acc + b.netBalanceMinor, 0)).toBe(0);
+  });
 });

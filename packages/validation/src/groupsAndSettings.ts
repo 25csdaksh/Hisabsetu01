@@ -39,60 +39,24 @@ export const inviteGroupMemberSchema = z.object({
   email: z.string().trim().email('Valid email is required').toLowerCase(),
 });
 
-export const createGroupExpenseSchema = z
-  .object({
-    title: z.string().trim().min(1, 'Expense title is required').max(120),
-    totalAmountMinor: z.number().int().positive('Total amount must be positive'),
-    paidByUserId: z.string().min(1).optional(),
-    payers: z
-      .array(
-        z.object({
-          userId: z.string().min(1),
-          paidMinor: z.number().int().positive('Payer amount must be positive'),
-        })
-      )
-      .min(1, 'At least one payer is required')
-      .optional(),
-    category: z.string().trim().min(1).max(60).default('Other'),
-    description: z.string().trim().max(400).optional(),
-    notes: z.string().trim().max(400).optional(),
-    expenseDate: z.string().min(1, 'Expense date is required'),
-    splitMethod: z.enum(ACTIVE_SPLIT_METHODS),
-    participants: z
-      .array(
-        z.object({
-          userId: z.string().min(1),
-          exactMinor: z.number().int().min(0).optional(),
-          percentage: z.number().min(0).max(100).optional(),
-          shares: z.number().positive().optional(),
-        })
-      )
-      .min(1, 'At least one participant is required'),
-    idempotencyKey: z.string().trim().max(100).optional(),
-  })
-  .refine((data) => Boolean(data.paidByUserId || (data.payers && data.payers.length > 0)), {
-    message: 'At least one payer is required',
-    path: ['payers'],
-  });
-
-export const updateGroupExpenseSchema = z.object({
-  title: z.string().trim().min(1, 'Expense title is required').max(120).optional(),
-  totalAmountMinor: z.number().int().positive('Total amount must be positive').optional(),
-  paidByUserId: z.string().min(1).optional(),
+const baseGroupExpenseSchema = z.object({
+  title: z.string().trim().min(1, 'Expense title is required').max(120),
+  totalAmountMinor: z.number().int().positive('Total amount must be positive'),
+  paidByUserId: z.string().min(1, 'Payer is required').optional(),
   payers: z
     .array(
       z.object({
         userId: z.string().min(1),
-        paidMinor: z.number().int().positive('Payer amount must be positive'),
+        amountMinor: z.number().int().positive('Payer amount must be positive'),
       })
     )
-    .min(1, 'At least one payer is required')
+    .min(1)
     .optional(),
-  category: z.string().trim().min(1).max(60).optional(),
+  category: z.string().trim().min(1).max(60).default('Other'),
   description: z.string().trim().max(400).optional(),
   notes: z.string().trim().max(400).optional(),
-  expenseDate: z.string().min(1).optional(),
-  splitMethod: z.enum(ACTIVE_SPLIT_METHODS).optional(),
+  expenseDate: z.string().min(1, 'Expense date is required'),
+  splitMethod: z.enum(ACTIVE_SPLIT_METHODS),
   participants: z
     .array(
       z.object({
@@ -102,9 +66,19 @@ export const updateGroupExpenseSchema = z.object({
         shares: z.number().positive().optional(),
       })
     )
-    .min(1, 'At least one participant is required')
-    .optional(),
+    .min(1, 'At least one participant is required'),
+  idempotencyKey: z.string().trim().max(100).optional(),
 });
+
+export const createGroupExpenseSchema = baseGroupExpenseSchema.refine(
+  (data) => Boolean(data.paidByUserId) || Boolean(data.payers && data.payers.length > 0),
+  {
+    message: 'At least one payer is required',
+    path: ['payers'],
+  }
+);
+
+export const updateGroupExpenseSchema = baseGroupExpenseSchema.partial();
 
 export const groupExpenseQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

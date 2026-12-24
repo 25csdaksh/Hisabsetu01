@@ -15,7 +15,7 @@ export interface IGroupExpense extends Document {
   paidByUserId: mongoose.Types.ObjectId;
   payers?: Array<{
     userId: mongoose.Types.ObjectId;
-    paidMinor: number;
+    amountMinor: number;
   }>;
   category: string;
   description?: string;
@@ -48,7 +48,7 @@ const groupExpenseSchema = new Schema<IGroupExpense>(
     payers: [
       {
         userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-        paidMinor: { type: Number, required: true, min: 1 },
+        amountMinor: { type: Number, required: true, min: 1 },
       },
     ],
     category: { type: String, default: 'Other' },

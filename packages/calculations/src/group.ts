@@ -121,8 +121,8 @@ export function calculateGroupSplits(
 
 export interface GroupBalanceInputExpense {
   paidByUserId: string;
+  payers?: Array<{ userId: string; amountMinor: number }>;
   totalAmountMinor: number;
-  payers?: Array<{ userId: string; paidMinor: number }>;
   splits: Array<{ userId: string; shareMinor: number }>;
 }
 
@@ -163,8 +163,8 @@ export function calculateGroupMemberBalances(params: {
       for (const p of exp.payers) {
         const payer = map.get(p.userId);
         if (payer) {
-          payer.totalPaidMinor += p.paidMinor;
-          payer.netBalanceMinor += p.paidMinor;
+          payer.totalPaidMinor += p.amountMinor;
+          payer.netBalanceMinor += p.amountMinor;
         }
       }
     } else {

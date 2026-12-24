@@ -190,95 +190,10 @@ export function HomePage() {
           </div>
         </div>
 
-        {/* Repositioned Wallets Section — Directly Above KPIs & Recent Activity */}
-        <div className="hs-bento-card mt-5 rounded-2xl p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs text-slate-400">Available Wallet Balance</p>
-              <div className="mt-1 font-heading text-3xl font-bold text-white">
-                <CurrencyTotals
-                  items={overview?.walletBalancesByCurrency ?? []}
-                  fallbackCurrency={preferredCurrency}
-                />
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <Link
-                to="/wallets"
-                className="text-xs font-semibold text-slate-300 hover:text-white"
-              >
-                View All Wallets ({activeWallets.length}) →
-              </Link>
-              <Link
-                to="/wallets"
-                className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#11161A] transition-colors hover:bg-slate-100"
-              >
-                Transfer
-              </Link>
-              <Link
-                to="/wallets"
-                aria-label="Open wallets"
-                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white"
-              >
-                <ArrowUpRight className="h-4 w-4" />
-              </Link>
-            </div>
-          </div>
-
-          <div className="mt-4 grid gap-2.5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {activeWallets.map((w, idx) => {
-              const isHighlight = w.isDefault || idx === 0;
-              return (
-                <Link
-                  key={w.id}
-                  to={`/expenses?walletId=${w.id}`}
-                  className={`rounded-2xl p-3 transition-transform hover:-translate-y-0.5 ${
-                    isHighlight
-                      ? 'hs-lime-card shadow-sm'
-                      : 'border border-white/10 bg-[#222B33] text-white hover:border-white/25'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{
-                        backgroundColor: isHighlight ? '#11161A' : w.color || '#A3F738',
-                      }}
-                    />
-                    <p
-                      className={`truncate text-[10px] font-semibold uppercase ${
-                        isHighlight ? 'text-[#11161A]/75' : 'text-slate-400'
-                      }`}
-                    >
-                      {WALLET_TYPE_LABELS[w.type] ?? w.type}
-                    </p>
-                  </div>
-                  <p className="mt-1.5 truncate font-heading text-sm font-bold tabular-nums">
-                    {formatCurrency(w.currentBalanceMinor, w.currency)}
-                  </p>
-                  <p
-                    className={`mt-1 truncate text-[11px] ${
-                      isHighlight ? 'text-[#11161A]/85 font-medium' : 'text-slate-300'
-                    }`}
-                  >
-                    {w.name} • {w.currency}
-                  </p>
-                </Link>
-              );
-            })}
-
-            {activeWallets.length === 0 && (
-              <div className="col-span-full flex items-center gap-2 rounded-2xl border border-white/10 bg-[#222B33] p-3 text-xs text-slate-300">
-                <Wallet className="h-4 w-4 text-[#A3F738]" />
-                <span>No active wallets yet</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Expense KPIs Bento */}
-        <div className="mt-4">
-          <div className="hs-bento-card rounded-2xl p-5">
+        {/* Two Bento Cards: Expense KPIs (Left) + Wallet Mini-Cards (Right) */}
+        <div className="mt-6 grid gap-4 lg:grid-cols-12">
+          {/* Left Bento: Expense KPIs + Lime Progress Bars */}
+          <div className="hs-bento-card rounded-2xl p-5 lg:col-span-7">
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <p className="text-xs text-slate-400">Today&apos;s Expenses</p>
@@ -345,10 +260,180 @@ export function HomePage() {
               )}
             </div>
           </div>
+
+          {/* Right Bento: Total Wallet Balance + Stacked Mini-Cards */}
+          <div className="hs-bento-card flex flex-col justify-between rounded-2xl p-5 lg:col-span-5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-xs text-slate-400">Available Wallet Balance</p>
+                <div className="mt-1 font-heading text-3xl font-bold text-white">
+                  <CurrencyTotals
+                    items={overview?.walletBalancesByCurrency ?? []}
+                    fallbackCurrency={preferredCurrency}
+                  />
+                </div>
+              </div>
+              <Link
+                to="/wallets"
+                aria-label="Open wallets"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white"
+              >
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="mt-4 flex gap-2.5 overflow-x-auto pb-1">
+              {activeWallets.map((w, idx) => {
+                const isHighlight = w.isDefault || idx === 0;
+                return (
+                  <Link
+                    key={w.id}
+                    to={`/expenses?walletId=${w.id}`}
+                    className={`min-w-[132px] max-w-[180px] shrink-0 rounded-2xl p-3 transition-transform hover:-translate-y-0.5 ${
+                      isHighlight
+                        ? 'hs-lime-card shadow-sm'
+                        : 'border border-white/10 bg-[#222B33] text-white hover:border-white/25'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{
+                          backgroundColor: isHighlight ? '#11161A' : w.color || '#A3F738',
+                        }}
+                      />
+                      <p
+                        className={`truncate text-[10px] font-semibold uppercase ${
+                          isHighlight ? 'text-[#11161A]/75' : 'text-slate-400'
+                        }`}
+                      >
+                        {WALLET_TYPE_LABELS[w.type] ?? w.type}
+                      </p>
+                    </div>
+                    <p className="mt-1.5 truncate font-heading text-sm font-bold tabular-nums">
+                      {formatCurrency(w.currentBalanceMinor, w.currency)}
+                    </p>
+                    <p
+                      className={`mt-1 truncate text-[11px] ${
+                        isHighlight ? 'text-[#11161A]/85 font-medium' : 'text-slate-300'
+                      }`}
+                    >
+                      {w.name} • {w.currency}
+                    </p>
+                  </Link>
+                );
+              })}
+
+              {activeWallets.length === 0 && (
+                <div className="flex flex-1 items-center gap-2 rounded-2xl border border-white/10 bg-[#222B33] p-3 text-xs text-slate-300">
+                  <Wallet className="h-4 w-4 text-[#A3F738]" />
+                  <span>No active wallets yet</span>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <Link
+                to="/wallets"
+                className="text-[11px] font-semibold text-slate-300 hover:text-white"
+              >
+                View All Wallets ({activeWallets.length}) →
+              </Link>
+              <Link
+                to="/wallets"
+                className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#11161A] transition-colors hover:bg-slate-100"
+              >
+                Transfer
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* Lower Rounded Content Sheet (Master-Detail + Analytics) */}
+      {/* Your Groups Section (Above Recent Activity) */}
+      <section className="hs-sheet rounded-3xl p-5 shadow-card sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-lg font-bold text-ink">Your Groups</h2>
+            <p className="text-xs text-ink-muted">
+              Jump straight into shared expense groups, members, and settlements.
+            </p>
+          </div>
+          <Link to="/groups" className="text-xs font-semibold text-primary hover:underline">
+            View All Groups →
+          </Link>
+        </div>
+
+        {groupsQuery.isLoading ? (
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="h-28 animate-pulse rounded-2xl bg-surface-muted" />
+            ))}
+          </div>
+        ) : myGroups.length === 0 ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-border p-6 text-center">
+            <p className="text-sm font-medium text-ink">You are not in any groups yet.</p>
+            <Link
+              to="/groups"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Create or Join Group
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {myGroups.map((g) => {
+              const myRole =
+                g.members?.find((m) => m.userId === user?.id)?.role ??
+                (g.createdByUserId === user?.id ? 'admin' : 'member');
+              const net = g.myNetBalanceMinor ?? 0;
+              return (
+                <Link
+                  key={g.id}
+                  to={`/groups/${g.id}`}
+                  className="group flex min-h-[120px] flex-col justify-between rounded-2xl border border-border bg-surface p-3.5 transition-all hover:border-primary/40 hover:shadow-card"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-1.5">
+                      <span className="truncate text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+                        {GROUP_CATEGORY_LABELS[g.category] ?? g.category}
+                      </span>
+                      <span className="shrink-0 rounded-full bg-primary-light px-1.5 py-0.5 text-[9px] font-semibold capitalize text-primary">
+                        {myRole}
+                      </span>
+                    </div>
+                    <h3 className="mt-1.5 line-clamp-2 font-heading text-sm font-bold leading-snug text-ink group-hover:text-primary">
+                      {g.name}
+                    </h3>
+                  </div>
+
+                  <div className="mt-3 space-y-0.5">
+                    <p className="text-[11px] text-ink-muted">{g.memberCount} member(s)</p>
+                    <p
+                      className={`truncate text-[11px] font-semibold tabular-nums ${
+                        net > 0
+                          ? 'text-success'
+                          : net < 0
+                            ? 'text-danger'
+                            : 'text-ink-muted'
+                      }`}
+                    >
+                      {net > 0
+                        ? `+${formatCurrency(net, g.currency)}`
+                        : net < 0
+                          ? `-${formatCurrency(Math.abs(net), g.currency)}`
+                          : 'Settled'}
+                    </p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Lower Rounded Content Sheet (Recent Activity + Breakdown Charts) */}
       <section className="hs-sheet rounded-3xl p-5 shadow-card sm:p-6">
         <div className="grid gap-6 lg:grid-cols-12">
           {/* Left: Recent Activity List with Dark Selected Pill */}
@@ -412,7 +497,7 @@ export function HomePage() {
             </div>
           </div>
 
-          {/* Right: Lazy-loaded Breakdown Charts */}
+          {/* Right: Lazy-loaded Breakdown Charts (Expense Trend removed) */}
           <div className="lg:col-span-7">
             <Suspense
               fallback={
@@ -426,91 +511,6 @@ export function HomePage() {
             </Suspense>
           </div>
         </div>
-      </section>
-
-      {/* Compact Your Groups Section */}
-      <section className="hs-sheet rounded-3xl p-4 shadow-card sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-heading text-base font-bold text-ink">Your Groups</h2>
-            <p className="text-[11px] text-ink-muted">
-              Quick access to shared expense groups and settlements.
-            </p>
-          </div>
-          <Link to="/groups" className="text-xs font-semibold text-primary hover:underline">
-            View All Groups →
-          </Link>
-        </div>
-
-        {groupsQuery.isLoading ? (
-          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-24 animate-pulse rounded-2xl bg-surface-muted" />
-            ))}
-          </div>
-        ) : myGroups.length === 0 ? (
-          <div className="mt-3 rounded-2xl border border-dashed border-border p-5 text-center">
-            <p className="text-sm font-medium text-ink">You are not in any groups yet.</p>
-            <Link
-              to="/groups"
-              className="mt-2.5 inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-1.5 text-xs font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              Create or Join Group
-            </Link>
-          </div>
-        ) : (
-          <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-            {myGroups.map((g) => {
-              const myRole =
-                g.members?.find((m) => m.userId === user?.id)?.role ??
-                (g.createdByUserId === user?.id ? 'admin' : 'member');
-              const net = g.myNetBalanceMinor ?? 0;
-              return (
-                <Link
-                  key={g.id}
-                  to={`/groups/${g.id}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-border bg-surface p-3 transition-all hover:border-primary/40 hover:shadow-card"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-1.5">
-                      <h3 className="truncate font-heading text-sm font-bold text-ink group-hover:text-primary">
-                        {g.name}
-                      </h3>
-                      <span className="shrink-0 rounded-full bg-primary-light px-1.5 py-0.5 text-[9px] font-semibold capitalize text-primary">
-                        {myRole}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-[10px] text-ink-muted">
-                      {GROUP_CATEGORY_LABELS[g.category] ?? g.category} • {g.currency} •{' '}
-                      {g.memberCount}m
-                    </p>
-                  </div>
-                  <div className="mt-2.5 border-t border-border/60 pt-2">
-                    <p
-                      className={`truncate text-xs font-bold tabular-nums ${
-                        net > 0
-                          ? 'text-success'
-                          : net < 0
-                            ? 'text-danger'
-                            : 'text-ink-muted'
-                      }`}
-                    >
-                      {net > 0
-                        ? `+${formatCurrency(net, g.currency)}`
-                        : net < 0
-                          ? `-${formatCurrency(Math.abs(net), g.currency)}`
-                          : 'Settled'}
-                    </p>
-                    <p className="mt-0.5 truncate text-[10px] text-ink-muted tabular-nums">
-                      Total: {formatCurrency(g.totalExpensesMinor ?? 0, g.currency)}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
       </section>
 
       {/* Advanced Wallet-Wise Graphs & Multi-Wallet Selection */}

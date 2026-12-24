@@ -206,4 +206,66 @@ describe('Group split & settlement calculations', () => {
     expect(partialBalances.find((b) => b.userId === 'meet')?.netBalanceMinor).toBe(-30000);
     expect(partialBalances.reduce((acc, b) => acc + b.netBalanceMinor, 0)).toBe(0);
   });
+
+  it('handles 10-member group dinner: 7 participants, 3 payers (₹1k, ₹2k, ₹5k incl. non-participant payer)', () => {
+    const members = Array.from({ length: 10 }, (_, idx) => ({
+      userId: `m${idx + 1}`,
+      fullName: `Member ${idx + 1}`,
+    }));
+    // Participants: m1..m7 (m8, m9, m10 did NOT participate)
+    const splits = calculateGroupSplits(
+      800000,
+      'equal',
+      ['m1', 'm2', 'm3', 'm4', 'm5', 'm6', 'm7'].map((userId) => ({ userId }))
+    );
+    expect(splits.reduce((acc, s) => acc + s.shareMinor, 0)).toBe(800000);
+    expect(splits).toHaveLength(7);
+
+    // Payers: m1 (₹1,000), m2 (₹2,000), m8 non-participant (₹5,000)
+    const balances = calculateGroupMemberBalances({
+      members,
+      expenses: [
+        {
+          paidByUserId: 'm8',
+          payers: [
+            { userId: 'm1', amountMinor: 100000 },
+            { userId: 'm2', amountMinor: 200000 },
+            { userId: 'm8', amountMinor: 500000 },
+          ],
+          totalAmountMinor: 800000,
+          splits,
+        },
+      ],
+      settlements: [],
+    });
+
+    // Zero-sum invariant
+    expect(balances.reduce((acc, b) => acc + b.netBalanceMinor, 0)).toBe(0);
+
+    // m1 paid 100000, share 114286 -> owes 14286
+    expect(balances.find((b) => b.userId === 'm1')?.totalPaidMinor).toBe(100000);
+    expect(balances.find((b) => b.userId === 'm1')?.totalShareMinor).toBe(114286);
+    expect(balances.find((b) => b.userId === 'm1')?.netBalanceMinor).toBe(-14286);
+
+    // m2 paid 200000, share 114286 -> gets 85714
+    expect(balances.find((b) => b.userId === 'm2')?.totalPaidMinor).toBe(200000);
+    expect(balances.find((b) => b.userId === 'm2')?.totalShareMinor).toBe(114286);
+    expect(balances.find((b) => b.userId === 'm2')?.netBalanceMinor).toBe(85714);
+
+    // m8 (non-participant payer) paid 500000, share 0 -> gets 500000
+    expect(balances.find((b) => b.userId === 'm8')?.totalPaidMinor).toBe(500000);
+    expect(balances.find((b) => b.userId === 'm8')?.totalShareMinor).toBe(0);
+    expect(balances.find((b) => b.userId === 'm8')?.netBalanceMinor).toBe(500000);
+
+    // m9 and m10 (unselected non-payers) have zero share and zero balance
+    expect(balances.find((b) => b.userId === 'm9')?.totalShareMinor).toBe(0);
+    expect(balances.find((b) => b.userId === 'm9')?.netBalanceMinor).toBe(0);
+    expect(balances.find((b) => b.userId === 'm10')?.totalShareMinor).toBe(0);
+    expect(balances.find((b) => b.userId === 'm10')?.netBalanceMinor).toBe(0);
+
+    // Suggested settlements clear every balance cleanly
+    const suggestions = calculateSuggestedSettlements(balances);
+    const settledTotal = suggestions.reduce((acc, s) => acc + s.amountMinor, 0);
+    expect(settledTotal).toBe(85714 + 500000);
+  });
 });
