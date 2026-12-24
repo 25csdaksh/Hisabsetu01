@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ACTIVE_SPLIT_METHODS,
   GROUP_CATEGORIES,
   SPLIT_METHODS,
   SUPPORTED_CURRENCIES,
@@ -46,7 +47,7 @@ export const createGroupExpenseSchema = z.object({
   description: z.string().trim().max(400).optional(),
   notes: z.string().trim().max(400).optional(),
   expenseDate: z.string().min(1, 'Expense date is required'),
-  splitMethod: z.enum(SPLIT_METHODS),
+  splitMethod: z.enum(ACTIVE_SPLIT_METHODS),
   participants: z
     .array(
       z.object({

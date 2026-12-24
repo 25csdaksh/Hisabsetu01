@@ -1,29 +1,34 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Edit2, Plus, Search, Trash2 } from 'lucide-react';
+import { Edit2, Eye, Plus, Search, Trash2 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { formatCurrency } from '@hisabsetu/calculations';
 import {
   DEFAULT_EXPENSE_CATEGORIES,
+  getCategoryColor,
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
 } from '@hisabsetu/constants';
 import type { ExpenseDTO } from '@hisabsetu/shared';
+import { ExpenseDetailsModal } from '@/components/finance/ExpenseDetailsModal';
 import { ExpenseFormModal } from '@/components/finance/ExpenseFormModal';
 import { financeApi } from '@/services/financeApi';
 
 export function ExpensesPage() {
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
   const [page, setPage] = useState(1);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [category, setCategory] = useState('');
-  const [walletId, setWalletId] = useState('');
+  const [category, setCategory] = useState(searchParams.get('category') ?? '');
+  const [walletId, setWalletId] = useState(searchParams.get('walletId') ?? '');
   const [paymentMethod, setPaymentMethod] = useState('');
   const [sortBy, setSortBy] = useState<'transactionDate' | 'amountMinor'>('transactionDate');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
 
   const [showModal, setShowModal] = useState(false);
   const [editingExpense, setEditingExpense] = useState<ExpenseDTO | null>(null);
+  const [viewingExpense, setViewingExpense] = useState<ExpenseDTO | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -217,12 +222,34 @@ export function ExpensesPage() {
                   <tr key={exp.id} className="hover:bg-surface-muted/60">
                     <td className="px-4 py-3">
                       <p className="font-semibold text-ink">{exp.title}</p>
-                      {exp.description && (
-                        <p className="text-xs text-ink-muted">{exp.description}</p>
+                      {(exp.description || exp.notes) && (
+                        <p className="max-w-xs truncate text-xs text-ink-muted">
+                          {exp.description || exp.notes}
+                        </p>
+                      )}
+                      {exp.tags && exp.tags.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {exp.tags.slice(0, 3).map((tag) => (
+                            <span
+                              key={tag}
+                              className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-medium text-ink-muted"
+                            >
+                              #{tag}
+                            </span>
+                          ))}
+                          {exp.tags.length > 3 && (
+                            <span className="text-[10px] text-ink-muted">
+                              +{exp.tags.length - 3}
+                            </span>
+                          )}
+                        </div>
                       )}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded-full bg-primary-light px-2.5 py-0.5 text-xs font-medium text-primary">
+                      <span
+                        className="rounded-full px-2.5 py-0.5 text-xs font-medium text-white"
+                        style={{ backgroundColor: getCategoryColor(exp.category) }}
+                      >
                         {exp.category}
                       </span>
                     </td>
@@ -232,12 +259,21 @@ export function ExpensesPage() {
                     </td>
                     <td className="px-4 py-3 text-ink-muted">
                       {new Date(exp.transactionDate).toLocaleDateString()}
+                      {exp.transactionTime ? ` • ${exp.transactionTime}` : ''}
                     </td>
-                    <td className="px-4 py-3 text-right font-heading font-bold text-ink">
+                    <td className="px-4 py-3 text-right font-heading font-bold text-ink tabular-nums">
                       {formatCurrency(exp.amountMinor, exp.currency)}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <div className="inline-flex gap-1">
+                        <button
+                          type="button"
+                          onClick={() => setViewingExpense(exp)}
+                          className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink"
+                          aria-label="View expense details"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -304,6 +340,18 @@ export function ExpensesPage() {
           onClose={() => {
             setShowModal(false);
             setEditingExpense(null);
+          }}
+        />
+      )}
+
+      {viewingExpense && (
+        <ExpenseDetailsModal
+          expense={viewingExpense}
+          onClose={() => setViewingExpense(null)}
+          onEdit={() => {
+            setEditingExpense(viewingExpense);
+            setViewingExpense(null);
+            setShowModal(true);
           }}
         />
       )}

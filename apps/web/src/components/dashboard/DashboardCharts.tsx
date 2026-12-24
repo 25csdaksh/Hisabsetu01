@@ -13,15 +13,13 @@ import {
   YAxis,
 } from 'recharts';
 import { fromMinorUnits } from '@hisabsetu/calculations';
-import { PAYMENT_METHOD_LABELS } from '@hisabsetu/constants';
+import { getCategoryColor, PAYMENT_METHOD_LABELS } from '@hisabsetu/constants';
 import type {
   CategoryBreakdownItemDTO,
   ExpenseTrendPointDTO,
   PaymentBreakdownItemDTO,
 } from '@hisabsetu/shared';
 import type { TrendGranularity } from '@hisabsetu/validation';
-
-const CHART_COLORS = ['#A3F738', '#11161A', '#334155', '#64748B', '#D99A32', '#D84C4C', '#94A3B8'];
 
 export function DashboardCharts({
   granularity,
@@ -108,8 +106,8 @@ export function DashboardCharts({
                     innerRadius={40}
                     outerRadius={68}
                   >
-                    {categories.map((c, idx) => (
-                      <Cell key={c.category} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+                    {categories.map((c) => (
+                      <Cell key={c.category} fill={getCategoryColor(c.category)} />
                     ))}
                   </Pie>
                   <Tooltip />

@@ -8,6 +8,16 @@ const router = Router();
 router.use(requireAuth);
 
 router.get('/pending', asyncHandler(groupController.listMyPendingInvitations));
+router.post(
+  '/id/:invitationId/accept',
+  strictOtpRateLimiter,
+  asyncHandler(groupController.acceptInvitationById)
+);
+router.post(
+  '/id/:invitationId/decline',
+  strictOtpRateLimiter,
+  asyncHandler(groupController.rejectInvitationById)
+);
 router.post('/:token/accept', strictOtpRateLimiter, asyncHandler(groupController.acceptInvitation));
 router.post('/:token/reject', strictOtpRateLimiter, asyncHandler(groupController.rejectInvitation));
 

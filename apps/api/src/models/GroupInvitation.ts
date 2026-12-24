@@ -8,6 +8,8 @@ export interface IGroupInvitation extends Document {
   inviteeUserId?: mongoose.Types.ObjectId;
   tokenHash: string;
   status: 'pending' | 'accepted' | 'rejected' | 'expired' | 'revoked';
+  emailStatus?: 'pending' | 'sent' | 'failed' | 'not_configured';
+  emailError?: string;
   expiresAt: Date;
   acceptedAt?: Date;
   revokedAt?: Date;
@@ -27,6 +29,12 @@ const groupInvitationSchema = new Schema<IGroupInvitation>(
       enum: ['pending', 'accepted', 'rejected', 'expired', 'revoked'],
       default: 'pending',
     },
+    emailStatus: {
+      type: String,
+      enum: ['pending', 'sent', 'failed', 'not_configured'],
+      default: 'pending',
+    },
+    emailError: { type: String, maxlength: 300 },
     expiresAt: { type: Date, required: true },
     acceptedAt: { type: Date },
     revokedAt: { type: Date },

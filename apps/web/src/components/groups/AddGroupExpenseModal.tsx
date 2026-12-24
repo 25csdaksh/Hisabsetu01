@@ -1,12 +1,13 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { calculateGroupSplits, formatCurrency, toMinorUnits } from '@hisabsetu/calculations';
 import {
+  ACTIVE_SPLIT_METHODS,
   DEFAULT_EXPENSE_CATEGORIES,
-  SPLIT_METHODS,
+  SPLIT_METHOD_LABELS,
+  type ActiveSplitMethod,
   type CurrencyCode,
-  type SplitMethod,
 } from '@hisabsetu/constants';
 import type { GroupMemberDTO } from '@hisabsetu/shared';
 import { groupApi } from '@/services/groupApi';
@@ -30,7 +31,7 @@ export function AddGroupExpenseModal({
   const [paidByUserId, setPaidByUserId] = useState(currentUserId || members[0]?.userId || '');
   const [category, setCategory] = useState<string>(DEFAULT_EXPENSE_CATEGORIES[0].name);
   const [expenseDate, setExpenseDate] = useState(new Date().toISOString().slice(0, 10));
-  const [splitMethod, setSplitMethod] = useState<SplitMethod>('equal');
+  const [splitMethod, setSplitMethod] = useState<ActiveSplitMethod>('equal');
   const [selectedIds, setSelectedIds] = useState<string[]>(members.map((m) => m.userId));
   const [customValues, setCustomValues] = useState<Record<string, string>>({});
   const [notes, setNotes] = useState('');
@@ -55,9 +56,6 @@ export function AddGroupExpenseModal({
         if (splitMethod === 'percentage') {
           return { userId: uid, percentage: Number.isFinite(raw) ? raw : 0 };
         }
-        if (splitMethod === 'shares') {
-          return { userId: uid, shares: Number.isFinite(raw) && raw > 0 ? raw : 1 };
-        }
         return { userId: uid };
       });
       const splits = calculateGroupSplits(amountMinor, splitMethod, participants);
@@ -77,7 +75,6 @@ export function AddGroupExpenseModal({
         const raw = Number(customValues[uid] ?? 0);
         if (splitMethod === 'exact') return { userId: uid, exactMinor: toMinorUnits(raw, currency) };
         if (splitMethod === 'percentage') return { userId: uid, percentage: raw };
-        if (splitMethod === 'shares') return { userId: uid, shares: raw > 0 ? raw : 1 };
         return { userId: uid };
       });
 
@@ -210,15 +207,20 @@ export function AddGroupExpenseModal({
               <label className="block text-sm font-medium text-ink">Split Method</label>
               <select
                 value={splitMethod}
-                onChange={(e) => setSplitMethod(e.target.value as SplitMethod)}
-                className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm capitalize"
+                onChange={(e) => setSplitMethod(e.target.value as ActiveSplitMethod)}
+                className="mt-1 w-full rounded-xl border border-border bg-surface px-3 py-2 text-sm"
               >
-                {SPLIT_METHODS.map((sm) => (
+                {ACTIVE_SPLIT_METHODS.map((sm) => (
                   <option key={sm} value={sm}>
-                    {sm}
+                    {SPLIT_METHOD_LABELS[sm]}
                   </option>
                 ))}
               </select>
+              {splitMethod === 'exact' && (
+                <p className="mt-1 text-[11px] text-ink-muted">
+                  Enter a custom amount for each member. Total must match the expense amount.
+                </p>
+              )}
             </div>
           </div>
 
@@ -249,13 +251,7 @@ export function AddGroupExpenseModal({
                           type="number"
                           step="0.01"
                           min="0"
-                          placeholder={
-                            splitMethod === 'percentage'
-                              ? '%'
-                              : splitMethod === 'shares'
-                                ? 'Shares'
-                                : currency
-                          }
+                          placeholder={splitMethod === 'percentage' ? '%' : currency}
                           value={customValues[m.userId] ?? ''}
                           onChange={(e) =>
                             setCustomValues((prev) => ({ ...prev, [m.userId]: e.target.value }))
@@ -273,6 +269,26 @@ export function AddGroupExpenseModal({
                 );
               })}
             </div>
+            {splitMethod === 'exact' && amountMinor > 0 && (() => {
+              const allocatedSum = selectedIds.reduce((acc, uid) => {
+                const raw = Number(customValues[uid] ?? 0);
+                return acc + (Number.isFinite(raw) && raw > 0 ? toMinorUnits(raw, currency) : 0);
+              }, 0);
+              const remaining = amountMinor - allocatedSum;
+              return (
+                <p
+                  className={`mt-2 text-xs font-semibold tabular-nums ${
+                    remaining === 0 ? 'text-success' : 'text-amber-600 dark:text-amber-400'
+                  }`}
+                >
+                  {remaining === 0
+                    ? `Matched! Remaining: ${formatCurrency(0, currency)}`
+                    : remaining > 0
+                      ? `Remaining to assign: ${formatCurrency(remaining, currency)}`
+                      : `Exceeded by: ${formatCurrency(Math.abs(remaining), currency)}`}
+                </p>
+              );
+            })()}
             {splitPreview.error && (
               <p className="mt-2 text-xs text-red-600">{splitPreview.error}</p>
             )}

@@ -7,6 +7,7 @@ import {
   GroupInvitationModel,
   GroupMemberModel,
   GroupModel,
+  NotificationModel,
   UserModel,
 } from '../models/index.js';
 import { generateRandomToken, sha256 } from '../utils/crypto.js';
@@ -69,6 +70,7 @@ export const groupInvitationService = {
       inviteeUserId: inviteeUser?._id,
       tokenHash,
       status: 'pending',
+      emailStatus: 'pending',
       expiresAt,
     });
 
@@ -78,29 +80,66 @@ export const groupInvitationService = {
       action: 'INVITATION_CREATED',
       entityType: 'GroupInvitation',
       entityId: invitation._id.toString(),
-      after: { inviteeEmail },
+      after: { inviteeEmail, registeredUser: Boolean(inviteeUser) },
     });
 
-    const inviteUrl = `${env.WEB_URL.replace(/\/$/, '')}/invitations/${rawToken}`;
-    const emailResult = await emailService.sendGroupInvitationEmail({
-      toEmail: inviteeEmail,
-      groupName: group.name,
-      inviterName: inviter?.fullName ?? 'A HisabSetu user',
-      inviteUrl,
-      expiryHours: INVITE_EXPIRY_HOURS,
-    });
+    const inviterName = inviter?.fullName ?? 'A HisabSetu user';
 
+    // Always deliver in-app notification FIRST for registered users, independent of Brevo availability
     if (inviteeUser) {
-      void notificationService
+      await notificationService
         .notifyUser({
           userId: inviteeUser._id.toString(),
           type: 'group_invitation',
-          title: `Invitation to ${group.name}`,
-          message: `${inviter?.fullName ?? 'Someone'} invited you to join ${group.name}.`,
-          actionUrl: `/invitations/${rawToken}`,
+          title: 'Group Invitation',
+          message: `You have been invited to join ${group.name} by ${inviterName}.`,
+          actionUrl: '/notifications',
+          priority: 'high',
+          metadata: {
+            invitationId: invitation._id.toString(),
+            groupId: group._id.toString(),
+            groupName: group.name,
+            inviterName,
+            invitationDate: invitation.createdAt.toISOString(),
+            status: 'pending',
+          },
           idempotencyKey: `grp_inv_${invitation._id.toString()}`,
         })
         .catch(() => undefined);
+    }
+
+    // Attempt Brevo email delivery as a resilient additional channel; never fail invitation creation
+    const inviteUrl = `${env.WEB_URL.replace(/\/$/, '')}/invitations/${rawToken}`;
+    let emailSent = false;
+    try {
+      const emailResult = await emailService.sendGroupInvitationEmail({
+        toEmail: inviteeEmail,
+        groupName: group.name,
+        inviterName,
+        inviteUrl,
+        expiryHours: INVITE_EXPIRY_HOURS,
+      });
+      emailSent = emailResult.sent;
+      await GroupInvitationModel.updateOne(
+        { _id: invitation._id },
+        {
+          $set: {
+            emailStatus: emailSent ? 'sent' : 'not_configured',
+            ...(emailResult.error ? { emailError: emailResult.error.slice(0, 300) } : {}),
+          },
+        }
+      );
+    } catch (err) {
+      emailSent = false;
+      await GroupInvitationModel.updateOne(
+        { _id: invitation._id },
+        {
+          $set: {
+            emailStatus: 'failed',
+            emailError: err instanceof Error ? err.message.slice(0, 300) : 'Email delivery failed',
+          },
+        }
+      );
     }
 
     return {
@@ -109,13 +148,13 @@ export const groupInvitationService = {
         groupId: group._id.toString(),
         groupName: group.name,
         invitedByUserId: adminUserId,
-        invitedByName: inviter?.fullName,
+        invitedByName: inviterName,
         inviteeEmail,
         status: invitation.status,
         expiresAt: invitation.expiresAt.toISOString(),
         createdAt: invitation.createdAt.toISOString(),
       },
-      emailSent: emailResult.sent,
+      emailSent,
     };
   },
 
@@ -173,6 +212,121 @@ export const groupInvitationService = {
       expiresAt: inv.expiresAt.toISOString(),
       createdAt: inv.createdAt.toISOString(),
     }));
+  },
+
+  async acceptInvitationById(invitationId: string, userId: string): Promise<{ groupId: string }> {
+    if (!mongoose.isValidObjectId(invitationId)) {
+      throw new BadRequestError('Invalid invitation ID');
+    }
+    const user = await UserModel.findById(userId).select('normalizedEmail').lean();
+    if (!user) throw new NotFoundError('User not found');
+
+    const invitation = await GroupInvitationModel.findById(invitationId);
+    if (!invitation) {
+      throw new NotFoundError('Invitation not found');
+    }
+
+    const isOwner =
+      invitation.inviteeUserId?.toString() === userId ||
+      invitation.inviteeEmail === user.normalizedEmail;
+    if (!isOwner) {
+      throw new ForbiddenError('This invitation was issued for a different account');
+    }
+
+    if (invitation.status !== 'pending') {
+      throw new BadRequestError(`Invitation has already been ${invitation.status}`);
+    }
+
+    if (invitation.expiresAt.getTime() <= Date.now()) {
+      invitation.status = 'expired';
+      await invitation.save();
+      await NotificationModel.updateMany(
+        { userId, 'metadata.invitationId': invitation._id.toString() },
+        { $set: { isRead: true, readAt: new Date(), 'metadata.status': 'expired' } }
+      );
+      throw new BadRequestError('Invitation has expired');
+    }
+
+    const group = await GroupModel.findById(invitation.groupId);
+    if (!group || group.status === 'archived') {
+      throw new BadRequestError('Group is unavailable or archived');
+    }
+
+    await runWithTransaction(async (session) => {
+      const updated = await GroupInvitationModel.findOneAndUpdate(
+        { _id: invitation._id, status: 'pending' },
+        { $set: { status: 'accepted', acceptedAt: new Date(), inviteeUserId: userId } },
+        { new: true, session: session ?? undefined }
+      );
+      if (!updated) {
+        throw new ConflictError('Invitation was already processed');
+      }
+
+      await GroupMemberModel.findOneAndUpdate(
+        { groupId: invitation.groupId, userId },
+        {
+          $set: {
+            status: 'active',
+            role: 'member',
+            invitedByUserId: invitation.invitedByUserId,
+            joinedAt: new Date(),
+          },
+        },
+        { upsert: true, new: true, session: session ?? undefined }
+      );
+
+      await GroupAuditLogModel.create(
+        [
+          {
+            groupId: invitation.groupId,
+            actorUserId: userId,
+            action: 'INVITATION_ACCEPTED',
+            entityType: 'GroupInvitation',
+            entityId: invitation._id.toString(),
+          },
+        ],
+        { session: session ?? undefined }
+      );
+    });
+
+    await NotificationModel.updateMany(
+      { userId, 'metadata.invitationId': invitation._id.toString() },
+      { $set: { isRead: true, readAt: new Date(), 'metadata.status': 'accepted' } }
+    );
+
+    return { groupId: invitation.groupId.toString() };
+  },
+
+  async rejectInvitationById(invitationId: string, userId: string): Promise<void> {
+    if (!mongoose.isValidObjectId(invitationId)) {
+      throw new BadRequestError('Invalid invitation ID');
+    }
+    const user = await UserModel.findById(userId).select('normalizedEmail').lean();
+    if (!user) throw new NotFoundError('User not found');
+
+    const invitation = await GroupInvitationModel.findById(invitationId);
+    if (!invitation) {
+      throw new NotFoundError('Invitation not found');
+    }
+
+    const isOwner =
+      invitation.inviteeUserId?.toString() === userId ||
+      invitation.inviteeEmail === user.normalizedEmail;
+    if (!isOwner) {
+      throw new ForbiddenError('This invitation was issued for a different account');
+    }
+
+    if (invitation.status !== 'pending') {
+      throw new BadRequestError(`Invitation has already been ${invitation.status}`);
+    }
+
+    invitation.status = 'rejected';
+    await invitation.save();
+
+    await NotificationModel.updateMany(
+      { userId, 'metadata.invitationId': invitation._id.toString() },
+      { $set: { isRead: true, readAt: new Date(), 'metadata.status': 'rejected' } }
+    );
   },
 
   async acceptInvitation(token: string, userId: string): Promise<{ groupId: string }> {
@@ -240,6 +394,11 @@ export const groupInvitationService = {
         { session: session ?? undefined }
       );
     });
+
+    await NotificationModel.updateMany(
+      { userId, 'metadata.invitationId': invitation._id.toString() },
+      { $set: { isRead: true, readAt: new Date(), 'metadata.status': 'accepted' } }
+    );
 
     return { groupId: invitation.groupId.toString() };
   },

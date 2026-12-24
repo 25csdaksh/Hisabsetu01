@@ -3,16 +3,26 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import { ArrowUpRight, Plus, RefreshCw, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { formatCurrency } from '@hisabsetu/calculations';
-import type { CurrencyCode } from '@hisabsetu/constants';
+import {
+  GROUP_CATEGORY_LABELS,
+  WALLET_TYPE_LABELS,
+  type CurrencyCode,
+} from '@hisabsetu/constants';
 import type { CurrencyAmountDTO } from '@hisabsetu/shared';
 import type { DatePreset, TrendGranularity } from '@hisabsetu/validation';
 import { ExpenseFormModal } from '@/components/finance/ExpenseFormModal';
 import { useAuth } from '@/context/AuthContext';
 import { dashboardApi } from '@/services/dashboardApi';
 import { financeApi } from '@/services/financeApi';
+import { groupApi } from '@/services/groupApi';
 
 const DashboardCharts = lazy(() =>
   import('@/components/dashboard/DashboardCharts').then((m) => ({ default: m.DashboardCharts }))
+);
+const WalletAnalyticsSection = lazy(() =>
+  import('@/components/dashboard/WalletAnalyticsSection').then((m) => ({
+    default: m.WalletAnalyticsSection,
+  }))
 );
 
 function CurrencyTotals({
@@ -101,8 +111,14 @@ export function HomePage() {
     queryFn: () => dashboardApi.getRecentTransactions(8),
   });
 
+  const groupsQuery = useQuery({
+    queryKey: ['groups', { includeArchived: false }],
+    queryFn: () => groupApi.listGroups(false),
+  });
+
   const overview = overviewQuery.data;
   const activeWallets = (walletQuery.data?.wallets ?? []).filter((w) => !w.isArchived);
+  const myGroups = groupsQuery.data?.groups ?? [];
   const recentItems = recentQuery.data?.items ?? [];
   const activeTx =
     recentItems.find((t) => `${t.type}_${t.id}` === selectedTxId) ?? recentItems[0] ?? null;
@@ -274,26 +290,35 @@ export function HomePage() {
               </Link>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-end gap-2.5">
-              {activeWallets.slice(0, 3).map((w, idx) => {
+            <div className="mt-4 flex gap-2.5 overflow-x-auto pb-1">
+              {activeWallets.map((w, idx) => {
                 const isHighlight = w.isDefault || idx === 0;
                 return (
-                  <div
+                  <Link
                     key={w.id}
-                    className={`min-w-[104px] flex-1 rounded-2xl p-3 ${
+                    to={`/expenses?walletId=${w.id}`}
+                    className={`min-w-[132px] max-w-[180px] shrink-0 rounded-2xl p-3 transition-transform hover:-translate-y-0.5 ${
                       isHighlight
                         ? 'hs-lime-card shadow-sm'
-                        : 'border border-white/10 bg-[#222B33] text-white'
+                        : 'border border-white/10 bg-[#222B33] text-white hover:border-white/25'
                     }`}
                   >
-                    <p
-                      className={`truncate text-[10px] font-semibold uppercase ${
-                        isHighlight ? 'text-[#11161A]/75' : 'text-slate-400'
-                      }`}
-                    >
-                      {w.type}
-                    </p>
-                    <p className="mt-1 truncate font-heading text-sm font-bold tabular-nums">
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{
+                          backgroundColor: isHighlight ? '#11161A' : w.color || '#A3F738',
+                        }}
+                      />
+                      <p
+                        className={`truncate text-[10px] font-semibold uppercase ${
+                          isHighlight ? 'text-[#11161A]/75' : 'text-slate-400'
+                        }`}
+                      >
+                        {WALLET_TYPE_LABELS[w.type] ?? w.type}
+                      </p>
+                    </div>
+                    <p className="mt-1.5 truncate font-heading text-sm font-bold tabular-nums">
                       {formatCurrency(w.currentBalanceMinor, w.currency)}
                     </p>
                     <p
@@ -301,9 +326,9 @@ export function HomePage() {
                         isHighlight ? 'text-[#11161A]/85 font-medium' : 'text-slate-300'
                       }`}
                     >
-                      {w.name}
+                      {w.name} • {w.currency}
                     </p>
-                  </div>
+                  </Link>
                 );
               })}
 
@@ -313,10 +338,18 @@ export function HomePage() {
                   <span>No active wallets yet</span>
                 </div>
               )}
+            </div>
 
+            <div className="mt-3 flex items-center justify-between gap-2">
               <Link
                 to="/wallets"
-                className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#11161A] transition-colors hover:bg-slate-100"
+                className="text-[11px] font-semibold text-slate-300 hover:text-white"
+              >
+                View All Wallets ({activeWallets.length}) →
+              </Link>
+              <Link
+                to="/wallets"
+                className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#11161A] transition-colors hover:bg-slate-100"
               >
                 Transfer
               </Link>
@@ -407,6 +440,101 @@ export function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Your Groups Section */}
+      <section className="hs-sheet rounded-3xl p-5 shadow-card sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-heading text-lg font-bold text-ink">Your Groups</h2>
+            <p className="text-xs text-ink-muted">
+              Jump straight into shared expense groups, members, and settlements.
+            </p>
+          </div>
+          <Link to="/groups" className="text-xs font-semibold text-primary hover:underline">
+            View All Groups →
+          </Link>
+        </div>
+
+        {groupsQuery.isLoading ? (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="h-24 animate-pulse rounded-2xl bg-surface-muted" />
+            ))}
+          </div>
+        ) : myGroups.length === 0 ? (
+          <div className="mt-4 rounded-2xl border border-dashed border-border p-6 text-center">
+            <p className="text-sm font-medium text-ink">You are not in any groups yet.</p>
+            <Link
+              to="/groups"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white dark:text-navy-deep hover:bg-primary-hover"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Create or Join Group
+            </Link>
+          </div>
+        ) : (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {myGroups.map((g) => {
+              const myRole =
+                g.members?.find((m) => m.userId === user?.id)?.role ??
+                (g.createdByUserId === user?.id ? 'admin' : 'member');
+              const net = g.myNetBalanceMinor ?? 0;
+              return (
+                <Link
+                  key={g.id}
+                  to={`/groups/${g.id}`}
+                  className="group rounded-2xl border border-border bg-surface p-4 transition-all hover:border-primary/40 hover:shadow-card"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <h3 className="truncate font-heading text-base font-bold text-ink group-hover:text-primary">
+                        {g.name}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        {GROUP_CATEGORY_LABELS[g.category] ?? g.category} • {g.currency}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-primary-light px-2 py-0.5 text-[10px] font-semibold capitalize text-primary">
+                      {myRole}
+                    </span>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-ink-muted">{g.memberCount} member(s)</span>
+                    <span
+                      className={`font-semibold tabular-nums ${
+                        net > 0
+                          ? 'text-success'
+                          : net < 0
+                            ? 'text-danger'
+                            : 'text-ink-muted'
+                      }`}
+                    >
+                      {net > 0
+                        ? `You get ${formatCurrency(net, g.currency)}`
+                        : net < 0
+                          ? `You owe ${formatCurrency(Math.abs(net), g.currency)}`
+                          : 'Settled'}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-[11px] text-ink-muted">
+                    Total: {formatCurrency(g.totalExpensesMinor ?? 0, g.currency)} • Updated{' '}
+                    {new Date(g.updatedAt).toLocaleDateString()}
+                  </p>
+                </Link>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Advanced Wallet-Wise Graphs & Multi-Wallet Selection */}
+      <Suspense
+        fallback={
+          <div className="h-96 animate-pulse rounded-3xl border border-border bg-surface p-6" />
+        }
+      >
+        <WalletAnalyticsSection wallets={walletQuery.data?.wallets ?? []} />
+      </Suspense>
 
       {/* Period Comparison Strip */}
       {(overview?.periodComparison ?? []).length > 0 && (

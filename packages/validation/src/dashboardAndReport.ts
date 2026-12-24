@@ -8,6 +8,7 @@ export const DATE_PRESETS = [
   'last_week',
   'this_month',
   'last_month',
+  'last_3_months',
   'this_year',
   'last_year',
   'custom',
@@ -68,4 +69,23 @@ export const reportQuerySchema = z
       return true;
     },
     { message: 'minAmountMinor cannot exceed maxAmountMinor', path: ['minAmountMinor'] }
+  );
+
+export const walletAnalyticsQuerySchema = z
+  .object({
+    walletIds: z.string().trim().optional(),
+    preset: z.enum(DATE_PRESETS).default('this_month'),
+    granularity: z.enum(TREND_GRANULARITIES).default('daily'),
+    startDate: z.string().optional(),
+    endDate: z.string().optional(),
+    currency: z.string().trim().max(10).optional(),
+  })
+  .refine(
+    (q) => {
+      if (q.startDate && q.endDate) {
+        return new Date(q.startDate).getTime() <= new Date(q.endDate).getTime();
+      }
+      return true;
+    },
+    { message: 'startDate must be before or equal to endDate', path: ['startDate'] }
   );

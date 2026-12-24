@@ -79,10 +79,12 @@ export const financeApi = {
     category: string;
     subcategory?: string;
     transactionDate: string;
+    transactionTime?: string;
     paymentMethod: ExpenseDTO['paymentMethod'];
     description?: string;
     notes?: string;
     tags?: string[];
+    location?: string;
     idempotencyKey?: string;
   }) {
     return apiRequest<{ expense: ExpenseDTO; wallet: WalletDTO | null }>('/expenses', {
@@ -100,10 +102,12 @@ export const financeApi = {
       category: string;
       subcategory: string;
       transactionDate: string;
+      transactionTime: string;
       paymentMethod: ExpenseDTO['paymentMethod'];
       description: string;
       notes: string;
       tags: string[];
+      location: string;
     }>
   ) {
     return apiRequest<{ expense: ExpenseDTO; wallet: WalletDTO | null }>(`/expenses/${id}`, {

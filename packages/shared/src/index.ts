@@ -531,6 +531,8 @@ export interface WalletAnalyticsItemDTO {
   name: string;
   type: WalletType;
   currency: CurrencyCode;
+  icon?: string;
+  color?: string;
   openingBalanceMinor: number;
   currentBalanceMinor: number;
   totalExpensesMinor: number;
@@ -538,6 +540,43 @@ export interface WalletAnalyticsItemDTO {
   isDefault: boolean;
   isArchived: boolean;
   lastActivityDate?: string;
+}
+
+export interface WalletContributionDTO {
+  walletId: string;
+  walletName: string;
+  amountMinor: number;
+  count: number;
+}
+
+export interface CombinedCategoryAnalyticsItemDTO {
+  category: string;
+  color: string;
+  currency: CurrencyCode;
+  totalMinor: number;
+  count: number;
+  percentage: number;
+  averageMinor: number;
+  walletBreakdown: WalletContributionDTO[];
+}
+
+export interface WalletDetailedAnalyticsDTO {
+  selectedWalletIds: string[];
+  availableCurrencies: CurrencyCode[];
+  activeCurrency: CurrencyCode | null;
+  requiresCurrencySelection: boolean;
+  totalExpensesMinor: number;
+  transactionCount: number;
+  averageExpenseMinor: number;
+  categoryBreakdown: CombinedCategoryAnalyticsItemDTO[];
+  trendPoints: ExpenseTrendPointDTO[];
+  walletComparison: Array<{
+    walletId: string;
+    walletName: string;
+    currency: CurrencyCode;
+    totalMinor: number;
+    count: number;
+  }>;
 }
 
 export interface PaymentBreakdownItemDTO {

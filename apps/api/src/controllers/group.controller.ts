@@ -130,6 +130,22 @@ export const groupController = {
     res.status(200).json({ success: true, message: 'Invitation rejected', data: {} });
   },
 
+  async acceptInvitationById(req: Request, res: Response) {
+    const result = await groupInvitationService.acceptInvitationById(
+      String(req.params.invitationId),
+      getUserId(req)
+    );
+    res.status(200).json({ success: true, message: 'Invitation accepted', data: result });
+  },
+
+  async rejectInvitationById(req: Request, res: Response) {
+    await groupInvitationService.rejectInvitationById(
+      String(req.params.invitationId),
+      getUserId(req)
+    );
+    res.status(200).json({ success: true, message: 'Invitation declined', data: {} });
+  },
+
   // Group Expenses
   async createExpense(req: Request, res: Response) {
     const expense = await groupLedgerService.createExpense(

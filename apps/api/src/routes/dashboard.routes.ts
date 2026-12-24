@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { dashboardQuerySchema } from '@hisabsetu/validation';
+import { dashboardQuerySchema, walletAnalyticsQuerySchema } from '@hisabsetu/validation';
 import { dashboardController } from '../controllers/dashboardAndReport.controller.js';
 import { requireAuth } from '../middleware/auth.js';
 import { validateQuery } from '../middleware/validate.js';
@@ -24,6 +24,11 @@ router.get(
   '/wallet-overview',
   validateQuery(dashboardQuerySchema),
   asyncHandler(dashboardController.walletOverview)
+);
+router.get(
+  '/wallet-analytics',
+  validateQuery(walletAnalyticsQuerySchema),
+  asyncHandler(dashboardController.walletAnalytics)
 );
 router.get(
   '/payment-breakdown',

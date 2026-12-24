@@ -225,11 +225,11 @@ describe('Phase 5 Group Expense Management Integration Tests', () => {
         paidByUserId: daksh.userId,
         category: 'Bills & Utilities',
         expenseDate: '2026-12-24',
-        splitMethod: 'shares',
+        splitMethod: 'exact',
         participants: [
-          { userId: daksh.userId, shares: 1 },
-          { userId: rahul.userId, shares: 1 },
-          { userId: meet.userId, shares: 1 },
+          { userId: daksh.userId, exactMinor: 10000 },
+          { userId: rahul.userId, exactMinor: 10000 },
+          { userId: meet.userId, exactMinor: 10000 },
         ],
       });
     expect(exp2.status).toBe(201);

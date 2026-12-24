@@ -42,6 +42,8 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
   const [description, setDescription] = useState(initialExpense?.description ?? '');
   const [notes, setNotes] = useState(initialExpense?.notes ?? '');
   const [tagsInput, setTagsInput] = useState(initialExpense?.tags.join(', ') ?? '');
+  const [transactionTime, setTransactionTime] = useState(initialExpense?.transactionTime ?? '');
+  const [location, setLocation] = useState(initialExpense?.location ?? '');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const mutation = useMutation({
@@ -68,10 +70,12 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
           category,
           subcategory: subcategory.trim() || undefined,
           transactionDate,
+          transactionTime: transactionTime.trim() || undefined,
           paymentMethod,
           description: description.trim() || undefined,
           notes: notes.trim() || undefined,
           tags,
+          location: location.trim() || undefined,
         });
       }
 
@@ -82,10 +86,12 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
         category,
         subcategory: subcategory.trim() || undefined,
         transactionDate,
+        transactionTime: transactionTime.trim() || undefined,
         paymentMethod,
         description: description.trim() || undefined,
         notes: notes.trim() || undefined,
         tags,
+        location: location.trim() || undefined,
         idempotencyKey: `web_exp_${crypto.randomUUID()}`,
       });
     },
@@ -237,7 +243,9 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-ink">Description (optional)</label>
+            <label className="block text-sm font-medium text-ink">
+              Summary / Description (optional)
+            </label>
             <input
               type="text"
               value={description}
@@ -245,6 +253,28 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
               placeholder="Short summary"
               className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
             />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-medium text-ink">Time (optional)</label>
+              <input
+                type="time"
+                value={transactionTime}
+                onChange={(e) => setTransactionTime(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-ink">Location (optional)</label>
+              <input
+                type="text"
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+                placeholder="e.g., Ahmedabad"
+                className="mt-1 w-full rounded-xl border border-border px-3.5 py-2 text-sm outline-none focus:border-primary"
+              />
+            </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">

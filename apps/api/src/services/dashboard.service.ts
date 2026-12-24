@@ -1,14 +1,16 @@
 import mongoose from 'mongoose';
 import { formatCurrency } from '@hisabsetu/calculations';
-import type { CurrencyCode, PaymentMethod } from '@hisabsetu/constants';
+import { getCategoryColor, type CurrencyCode, type PaymentMethod } from '@hisabsetu/constants';
 import type {
   CategoryBreakdownItemDTO,
+  CombinedCategoryAnalyticsItemDTO,
   CurrencyAmountDTO,
   DashboardOverviewDTO,
   ExpenseTrendPointDTO,
   PaymentBreakdownItemDTO,
   PeriodComparisonDTO,
   WalletAnalyticsItemDTO,
+  WalletDetailedAnalyticsDTO,
 } from '@hisabsetu/shared';
 import type { DatePreset, TrendGranularity } from '@hisabsetu/validation';
 import { ExpenseModel, UserProfileModel, WalletModel } from '../models/index.js';
@@ -392,6 +394,8 @@ export const dashboardService = {
         name: w.name,
         type: w.type,
         currency: w.currency as CurrencyCode,
+        icon: w.icon,
+        color: w.color,
         openingBalanceMinor: w.openingBalanceMinor,
         currentBalanceMinor: w.currentBalanceMinor,
         totalExpensesMinor: st?.totalExpensesMinor ?? 0,
@@ -401,6 +405,247 @@ export const dashboardService = {
         lastActivityDate: st?.lastActivityDate,
       };
     });
+  },
+
+  async getWalletAnalytics(
+    userId: string,
+    query: {
+      walletIds?: string;
+      preset: DatePreset;
+      granularity: TrendGranularity;
+      startDate?: string;
+      endDate?: string;
+      currency?: string;
+    },
+    now: Date = new Date()
+  ): Promise<WalletDetailedAnalyticsDTO> {
+    const { userObjectId, timezone } = await getUserContext(userId);
+    const bounds = getPeriodBounds(query.preset, timezone, now, query.startDate, query.endDate);
+
+    const requestedIds = (query.walletIds ?? '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => mongoose.isValidObjectId(s));
+
+    const walletFilter: Record<string, unknown> = { userId: userObjectId };
+    if (requestedIds.length > 0) {
+      walletFilter._id = { $in: requestedIds.map((id) => new mongoose.Types.ObjectId(id)) };
+    } else {
+      walletFilter.isArchived = false;
+    }
+
+    const wallets = await WalletModel.find(walletFilter)
+      .select('_id name currency isArchived')
+      .lean();
+
+    if (wallets.length === 0) {
+      return {
+        selectedWalletIds: [],
+        availableCurrencies: [],
+        activeCurrency: null,
+        requiresCurrencySelection: false,
+        totalExpensesMinor: 0,
+        transactionCount: 0,
+        averageExpenseMinor: 0,
+        categoryBreakdown: [],
+        trendPoints: [],
+        walletComparison: [],
+      };
+    }
+
+    const walletMap = new Map(wallets.map((w) => [w._id.toString(), w]));
+    const availableCurrencies = Array.from(
+      new Set(wallets.map((w) => w.currency as CurrencyCode))
+    ).sort();
+
+    // Multi-currency safety: never combine amounts from different currencies
+    const requestedCurr = query.currency as CurrencyCode | undefined;
+    const activeCurrency: CurrencyCode | null =
+      requestedCurr && availableCurrencies.includes(requestedCurr)
+        ? requestedCurr
+        : availableCurrencies.length === 1
+          ? availableCurrencies[0]
+          : null;
+
+    if (!activeCurrency) {
+      return {
+        selectedWalletIds: wallets.map((w) => w._id.toString()),
+        availableCurrencies,
+        activeCurrency: null,
+        requiresCurrencySelection: true,
+        totalExpensesMinor: 0,
+        transactionCount: 0,
+        averageExpenseMinor: 0,
+        categoryBreakdown: [],
+        trendPoints: [],
+        walletComparison: [],
+      };
+    }
+
+    const matchingWallets = wallets.filter((w) => (w.currency as CurrencyCode) === activeCurrency);
+    const matchingObjectIds = matchingWallets.map((w) => w._id);
+
+    const dateFormat =
+      query.granularity === 'daily'
+        ? '%Y-%m-%d'
+        : query.granularity === 'weekly'
+          ? '%G-W%V'
+          : query.granularity === 'monthly'
+            ? '%Y-%m'
+            : '%Y';
+
+    const aggResult = await ExpenseModel.aggregate([
+      {
+        $match: {
+          userId: userObjectId,
+          walletId: { $in: matchingObjectIds },
+          currency: activeCurrency,
+          isDeleted: false,
+          transactionDate: { $gte: bounds.startDate, $lte: bounds.endDate },
+        },
+      },
+      {
+        $facet: {
+          categoryByWallet: [
+            {
+              $group: {
+                _id: { category: '$category', walletId: '$walletId' },
+                totalMinor: { $sum: '$amountMinor' },
+                count: { $sum: 1 },
+              },
+            },
+          ],
+          trend: [
+            {
+              $group: {
+                _id: {
+                  period: { $dateToString: { format: dateFormat, date: '$transactionDate', timezone } },
+                },
+                totalMinor: { $sum: '$amountMinor' },
+                count: { $sum: 1 },
+              },
+            },
+            { $sort: { '_id.period': 1 } },
+          ],
+          walletTotals: [
+            {
+              $group: {
+                _id: '$walletId',
+                totalMinor: { $sum: '$amountMinor' },
+                count: { $sum: 1 },
+              },
+            },
+          ],
+        },
+      },
+    ]);
+
+    const facet = aggResult[0] ?? { categoryByWallet: [], trend: [], walletTotals: [] };
+
+    // Merge identical categories across all selected wallets into a single category total
+    const catMap = new Map<
+      string,
+      {
+        category: string;
+        totalMinor: number;
+        count: number;
+        walletBreakdown: Array<{ walletId: string; walletName: string; amountMinor: number; count: number }>;
+      }
+    >();
+
+    let grandTotalMinor = 0;
+    let grandCount = 0;
+
+    for (const row of facet.categoryByWallet as Array<{
+      _id: { category: string; walletId: mongoose.Types.ObjectId };
+      totalMinor: number;
+      count: number;
+    }>) {
+      const catName = String(row._id.category);
+      const wId = row._id.walletId.toString();
+      const amount = Number(row.totalMinor);
+      const cnt = Number(row.count);
+
+      grandTotalMinor += amount;
+      grandCount += cnt;
+
+      const existing = catMap.get(catName) ?? {
+        category: catName,
+        totalMinor: 0,
+        count: 0,
+        walletBreakdown: [],
+      };
+      existing.totalMinor += amount;
+      existing.count += cnt;
+      existing.walletBreakdown.push({
+        walletId: wId,
+        walletName: walletMap.get(wId)?.name ?? 'Wallet',
+        amountMinor: amount,
+        count: cnt,
+      });
+      catMap.set(catName, existing);
+    }
+
+    const categoryBreakdown: CombinedCategoryAnalyticsItemDTO[] = Array.from(catMap.values())
+      .map((item) => ({
+        category: item.category,
+        color: getCategoryColor(item.category),
+        currency: activeCurrency,
+        totalMinor: item.totalMinor,
+        count: item.count,
+        percentage:
+          grandTotalMinor > 0 ? Number(((item.totalMinor / grandTotalMinor) * 100).toFixed(1)) : 0,
+        averageMinor: Math.round(item.totalMinor / Math.max(1, item.count)),
+        walletBreakdown: item.walletBreakdown.sort((a, b) => b.amountMinor - a.amountMinor),
+      }))
+      .sort((a, b) => b.totalMinor - a.totalMinor);
+
+    const trendPoints: ExpenseTrendPointDTO[] = (
+      facet.trend as Array<{ _id: { period: string }; totalMinor: number; count: number }>
+    ).map((r) => ({
+      period: String(r._id.period),
+      label: String(r._id.period),
+      currency: activeCurrency,
+      totalMinor: Number(r.totalMinor),
+      count: Number(r.count),
+    }));
+
+    const walletTotalsMap = new Map(
+      (
+        facet.walletTotals as Array<{
+          _id: mongoose.Types.ObjectId;
+          totalMinor: number;
+          count: number;
+        }>
+      ).map((r) => [r._id.toString(), { totalMinor: Number(r.totalMinor), count: Number(r.count) }])
+    );
+
+    const walletComparison = matchingWallets
+      .map((w) => {
+        const id = w._id.toString();
+        const t = walletTotalsMap.get(id);
+        return {
+          walletId: id,
+          walletName: w.name,
+          currency: activeCurrency,
+          totalMinor: t?.totalMinor ?? 0,
+          count: t?.count ?? 0,
+        };
+      })
+      .sort((a, b) => b.totalMinor - a.totalMinor);
+
+    return {
+      selectedWalletIds: wallets.map((w) => w._id.toString()),
+      availableCurrencies,
+      activeCurrency,
+      requiresCurrencySelection: false,
+      totalExpensesMinor: grandTotalMinor,
+      transactionCount: grandCount,
+      averageExpenseMinor: grandCount > 0 ? Math.round(grandTotalMinor / grandCount) : 0,
+      categoryBreakdown,
+      trendPoints,
+      walletComparison,
+    };
   },
 
   async getPaymentBreakdown(

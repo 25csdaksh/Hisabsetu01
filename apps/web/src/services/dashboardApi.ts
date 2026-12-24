@@ -6,6 +6,7 @@ import type {
   FinancialTransactionDTO,
   PaymentBreakdownItemDTO,
   WalletAnalyticsItemDTO,
+  WalletDetailedAnalyticsDTO,
 } from '@hisabsetu/shared';
 import type { DatePreset, TrendGranularity } from '@hisabsetu/validation';
 import { apiRequest } from './apiClient';
@@ -45,6 +46,25 @@ export const dashboardApi = {
     return apiRequest<{ wallets: WalletAnalyticsItemDTO[] }>(
       `/dashboard/wallet-overview${toQs(params)}`
     );
+  },
+
+  getWalletAnalytics(params: {
+    walletIds?: string[];
+    preset: DatePreset;
+    granularity: TrendGranularity;
+    startDate?: string;
+    endDate?: string;
+    currency?: string;
+  }) {
+    const query: Record<string, string | number | undefined> = {
+      walletIds: params.walletIds && params.walletIds.length > 0 ? params.walletIds.join(',') : undefined,
+      preset: params.preset,
+      granularity: params.granularity,
+      startDate: params.startDate,
+      endDate: params.endDate,
+      currency: params.currency,
+    };
+    return apiRequest<WalletDetailedAnalyticsDTO>(`/dashboard/wallet-analytics${toQs(query)}`);
   },
 
   getPaymentBreakdown(params: { preset: DatePreset; startDate?: string; endDate?: string }) {

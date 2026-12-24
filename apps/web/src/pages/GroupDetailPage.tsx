@@ -6,6 +6,7 @@ import { formatCurrency, fromMinorUnits, toMinorUnits } from '@hisabsetu/calcula
 import {
   GROUP_CATEGORIES,
   GROUP_CATEGORY_LABELS,
+  SPLIT_METHOD_LABELS,
   type GroupCategory,
 } from '@hisabsetu/constants';
 import type { SuggestedSettlementDTO } from '@hisabsetu/shared';
@@ -87,8 +88,8 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
       setInviteEmail('');
       setInviteMsg(
         res.emailSent
-          ? 'Invitation email sent via Brevo.'
-          : 'Invitation created (Brevo API key not configured).'
+          ? 'Invitation created. Registered users receive an in-app notification immediately, and email was sent via Brevo.'
+          : 'Invitation created! Registered users receive an in-app notification immediately (email delivery skipped or unavailable).'
       );
       void invalidateGroup();
     },
@@ -311,7 +312,8 @@ export function GroupDetailPage({ initialTab = 'overview' }: { initialTab?: TabK
                   <div>
                     <p className="font-semibold text-ink">{exp.title}</p>
                     <p className="text-xs text-ink-muted">
-                      Paid by {exp.paidByName ?? 'Member'} • {exp.splitMethod} split •{' '}
+                      Paid by {exp.paidByName ?? 'Member'} •{' '}
+                      {SPLIT_METHOD_LABELS[exp.splitMethod] ?? exp.splitMethod} split •{' '}
                       {new Date(exp.expenseDate).toLocaleDateString()}
                     </p>
                   </div>

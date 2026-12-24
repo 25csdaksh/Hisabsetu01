@@ -41,6 +41,16 @@ export const dashboardController = {
     res.status(200).json({ success: true, data: { wallets } });
   },
 
+  async walletAnalytics(req: Request, res: Response) {
+    const q = (
+      req as Request & {
+        validatedQuery?: DashboardQuery & { walletIds?: string; currency?: string };
+      }
+    ).validatedQuery!;
+    const analytics = await dashboardService.getWalletAnalytics(getUserId(req), q);
+    res.status(200).json({ success: true, data: analytics });
+  },
+
   async paymentBreakdown(req: Request, res: Response) {
     const q = (req as Request & { validatedQuery?: DashboardQuery }).validatedQuery!;
     const items = await dashboardService.getPaymentBreakdown(getUserId(req), q);

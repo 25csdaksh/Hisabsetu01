@@ -110,6 +110,18 @@ export const groupApi = {
     return apiRequest<Record<string, never>>(`/invitations/${token}/reject`, { method: 'POST' });
   },
 
+  acceptInvitationById(invitationId: string) {
+    return apiRequest<{ groupId: string }>(`/invitations/id/${invitationId}/accept`, {
+      method: 'POST',
+    });
+  },
+
+  declineInvitationById(invitationId: string) {
+    return apiRequest<Record<string, never>>(`/invitations/id/${invitationId}/decline`, {
+      method: 'POST',
+    });
+  },
+
   // Expenses
   listExpenses(groupId: string, params: Record<string, string | number | undefined>) {
     return apiRequest<PaginatedResponse<GroupExpenseDTO>>(

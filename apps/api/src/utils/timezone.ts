@@ -152,6 +152,15 @@ export function getPeriodBounds(
       return { startDate: dayStart(y, m, 1), endDate: dayEnd(y, m, lastDay) };
     }
 
+    case 'last_3_months': {
+      const startMonthDate = new Date(Date.UTC(p.year, p.month - 3, 1));
+      const lastDay = new Date(Date.UTC(p.year, p.month, 0)).getUTCDate();
+      return {
+        startDate: dayStart(startMonthDate.getUTCFullYear(), startMonthDate.getUTCMonth() + 1, 1),
+        endDate: dayEnd(p.year, p.month, lastDay),
+      };
+    }
+
     case 'this_year':
       return { startDate: dayStart(p.year, 1, 1), endDate: dayEnd(p.year, 12, 31) };
 
