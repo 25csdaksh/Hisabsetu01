@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { RefreshCw, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowUpRight, Plus, RefreshCw, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   Bar,
@@ -23,7 +23,7 @@ import type { DatePreset, TrendGranularity } from '@hisabsetu/validation';
 import { useAuth } from '@/context/AuthContext';
 import { dashboardApi } from '@/services/dashboardApi';
 
-const CHART_COLORS = ['#14243D', '#243B5A', '#16834A', '#9DB9DC', '#D99A32', '#D84C4C', '#718078'];
+const CHART_COLORS = ['#A3F738', '#11161A', '#334155', '#64748B', '#D99A32', '#D84C4C', '#94A3B8'];
 
 function CurrencyTotals({
   items,
@@ -53,6 +53,7 @@ export function HomePage() {
   const [granularity, setGranularity] = useState<TrendGranularity>('daily');
   const [customStart, setCustomStart] = useState('');
   const [customEnd, setCustomEnd] = useState('');
+  const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
 
   const filterParams = useMemo(
     () => ({
@@ -100,28 +101,10 @@ export function HomePage() {
   });
 
   const overview = overviewQuery.data;
-  const trendData = useMemo(
-    () =>
-      (trendQuery.data?.points ?? []).map((p) => ({
-        label: p.label,
-        amount: fromMinorUnits(p.totalMinor, p.currency),
-        currency: p.currency,
-        count: p.count,
-      })),
-    [trendQuery.data]
-  );
-
-  const categoryData = categoryQuery.data?.items ?? [];
-  const paymentData = useMemo(
-    () =>
-      (paymentQuery.data?.items ?? []).map((p) => ({
-        name: PAYMENT_METHOD_LABELS[p.paymentMethod],
-        amount: fromMinorUnits(p.totalMinor, p.currency),
-        count: p.count,
-        currency: p.currency,
-      })),
-    [paymentQuery.data]
-  );
+  const activeWallets = (walletQuery.data?.wallets ?? []).filter((w) => !w.isArchived);
+  const recentItems = recentQuery.data?.items ?? [];
+  const activeTx =
+    recentItems.find((t) => `${t.type}_${t.id}` === selectedTxId) ?? recentItems[0] ?? null;
 
   const handleRefresh = () => {
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
@@ -129,350 +112,430 @@ export function HomePage() {
 
   return (
     <div className="space-y-6">
-      {/* Section 1: Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-heading text-2xl font-bold text-ink">
-            Welcome back, {user?.fullName ?? 'User'}
-          </h1>
-          <p className="text-sm text-ink-muted">
-            {new Date().toLocaleDateString(undefined, {
-              weekday: 'long',
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-            })}{' '}
-            • Timezone: {overview?.timezone ?? 'Asia/Kolkata'}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={preset}
-            onChange={(e) => setPreset(e.target.value as DatePreset)}
-            className="rounded-xl border border-border bg-surface px-3 py-2 text-sm font-medium text-ink outline-none focus:border-primary"
-          >
-            <option value="today">Today</option>
-            <option value="this_week">This Week</option>
-            <option value="this_month">This Month</option>
-            <option value="last_month">Last Month</option>
-            <option value="this_year">This Year</option>
-            <option value="custom">Custom Range</option>
-          </select>
-
-          {preset === 'custom' && (
-            <div className="flex items-center gap-1.5">
-              <input
-                type="date"
-                value={customStart}
-                onChange={(e) => setCustomStart(e.target.value)}
-                className="rounded-xl border border-border bg-surface px-2.5 py-1.5 text-xs"
-              />
-              <input
-                type="date"
-                value={customEnd}
-                onChange={(e) => setCustomEnd(e.target.value)}
-                className="rounded-xl border border-border bg-surface px-2.5 py-1.5 text-xs"
-              />
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={handleRefresh}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-sm font-semibold text-ink hover:bg-surface-muted"
-          >
-            <RefreshCw className={`h-4 w-4 ${overviewQuery.isFetching ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
-        </div>
-      </div>
-
-      {/* Section 2: Financial Overview Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="hs-navy-card rounded-2xl p-5 shadow-card">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium uppercase tracking-wider text-[#9DB9DC]">
-              Total Wallet Balance
-            </span>
-            <Wallet className="h-4 w-4 text-emerald-200" />
-          </div>
-          <div className="mt-2 font-heading text-2xl font-bold">
-            <CurrencyTotals
-              items={overview?.walletBalancesByCurrency ?? []}
-              fallbackCurrency={preferredCurrency}
-            />
-          </div>
-          <p className="mt-1 text-xs text-emerald-100">
-            {overview?.activeWalletsCount ?? 0} active wallets
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-            Today&apos;s Expenses
-          </p>
-          <div className="mt-2 font-heading text-2xl font-bold text-ink">
-            <CurrencyTotals
-              items={overview?.todayExpensesByCurrency ?? []}
-              fallbackCurrency={preferredCurrency}
-            />
-          </div>
-          <p className="mt-1 text-xs text-ink-muted">
-            Total txns: {overview?.totalTransactionsCount ?? 0}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-            This Month&apos;s Expenses
-          </p>
-          <div className="mt-2 font-heading text-2xl font-bold text-ink">
-            <CurrencyTotals
-              items={overview?.monthExpensesByCurrency ?? []}
-              fallbackCurrency={preferredCurrency}
-            />
-          </div>
-          {overview?.periodComparison?.[0] && (
-            <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink-muted">
-              {overview.periodComparison[0].trend === 'up' && (
-                <TrendingUp className="h-3.5 w-3.5 text-red-600" />
-              )}
-              {overview.periodComparison[0].trend === 'down' && (
-                <TrendingDown className="h-3.5 w-3.5 text-emerald-600" />
-              )}
-              {overview.periodComparison[0].label}
+      {/* Dark Obsidian Bento Hero Band (matches reference top section) */}
+      <section className="hs-shell-top rounded-3xl p-5 shadow-elevated sm:p-7">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="font-heading text-2xl font-bold text-white sm:text-3xl">
+              Welcome back, {user?.fullName ?? 'User'}
+            </h1>
+            <p className="mt-1 text-xs text-slate-400">
+              {new Date().toLocaleDateString(undefined, {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+              })}{' '}
+              • Timezone: {overview?.timezone ?? 'Asia/Kolkata'}
             </p>
-          )}
-        </div>
-
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-          <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">
-            This Year&apos;s Expenses
-          </p>
-          <div className="mt-2 font-heading text-2xl font-bold text-ink">
-            <CurrencyTotals
-              items={overview?.yearExpensesByCurrency ?? []}
-              fallbackCurrency={preferredCurrency}
-            />
-          </div>
-          <div className="mt-1 text-xs text-ink-muted">
-            Avg daily (month):{' '}
-            <CurrencyTotals
-              items={overview?.averageDailyExpenseByCurrency ?? []}
-              fallbackCurrency={preferredCurrency}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Section 3 & 4: Expense Trend + Category Donut */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-heading text-lg font-bold text-ink">Expense Trend</h2>
-            <div className="inline-flex rounded-xl border border-border p-0.5 text-xs">
-              {(['daily', 'weekly', 'monthly', 'yearly'] as const).map((g) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => setGranularity(g)}
-                  className={`rounded-lg px-2.5 py-1 font-semibold capitalize ${
-                    granularity === g ? 'bg-primary text-white dark:text-navy-deep' : 'text-ink-muted hover:text-ink'
-                  }`}
-                >
-                  {g}
-                </button>
-              ))}
-            </div>
           </div>
 
-          <div className="mt-4 h-64">
-            {trendData.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-sm text-ink-muted">
-                No expenses in the selected period.
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={preset}
+              onChange={(e) => setPreset(e.target.value as DatePreset)}
+              className="rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-medium text-white outline-none"
+            >
+              <option value="today" className="text-slate-900">Today</option>
+              <option value="this_week" className="text-slate-900">This Week</option>
+              <option value="this_month" className="text-slate-900">This Month</option>
+              <option value="last_month" className="text-slate-900">Last Month</option>
+              <option value="this_year" className="text-slate-900">This Year</option>
+              <option value="custom" className="text-slate-900">Custom Range</option>
+            </select>
+
+            {preset === 'custom' && (
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="date"
+                  value={customStart}
+                  onChange={(e) => setCustomStart(e.target.value)}
+                  className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white"
+                />
+                <input
+                  type="date"
+                  value={customEnd}
+                  onChange={(e) => setCustomEnd(e.target.value)}
+                  className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white"
+                />
               </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={trendData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Line
-                    type="monotone"
-                    dataKey="amount"
-                    stroke="#14243D"
-                    strokeWidth={2.5}
-                    dot={{ r: 3 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
             )}
-          </div>
-        </div>
 
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-          <h2 className="font-heading text-lg font-bold text-ink">Category Analysis</h2>
-          {categoryData.length === 0 ? (
-            <div className="flex h-64 items-center justify-center text-sm text-ink-muted">
-              No category data yet.
-            </div>
-          ) : (
-            <>
-              <div className="mt-2 h-44">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categoryData.map((c) => ({
-                        name: c.category,
-                        value: fromMinorUnits(c.totalMinor, c.currency),
-                      }))}
-                      dataKey="value"
-                      nameKey="name"
-                      innerRadius={45}
-                      outerRadius={70}
-                      paddingAngle={2}
-                    >
-                      {categoryData.map((c, idx) => (
-                        <Cell key={`${c.category}_${c.currency}`} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="mt-2 space-y-1.5">
-                {categoryData.slice(0, 5).map((c, idx) => (
-                  <Link
-                    key={`${c.category}_${c.currency}`}
-                    to={`/expenses?category=${encodeURIComponent(c.category)}`}
-                    className="flex items-center justify-between text-xs hover:text-primary"
-                  >
-                    <span className="flex items-center gap-2 truncate">
-                      <span
-                        className="h-2.5 w-2.5 rounded-full"
-                        style={{ backgroundColor: CHART_COLORS[idx % CHART_COLORS.length] }}
-                      />
-                      {c.category}
-                    </span>
-                    <span className="font-semibold">
-                      {formatCurrency(c.totalMinor, c.currency)} ({c.percentage}%)
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={handleRefresh}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${overviewQuery.isFetching ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
 
-      {/* Section 5 & 6: Wallet Overview + Payment Analysis */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-          <div className="flex items-center justify-between">
-            <h2 className="font-heading text-lg font-bold text-ink">Wallet Overview</h2>
-            <Link to="/wallets" className="text-xs font-semibold text-primary hover:underline">
-              Manage wallets
+            <Link
+              to="/expenses"
+              className="hs-lime-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Expense
             </Link>
           </div>
-          <div className="mt-4 space-y-3">
-            {(walletQuery.data?.wallets ?? []).filter((w) => !w.isArchived).length === 0 ? (
-              <p className="text-sm text-ink-muted">No active wallets.</p>
-            ) : (
-              (walletQuery.data?.wallets ?? [])
-                .filter((w) => !w.isArchived)
-                .map((w) => (
+        </div>
+
+        {/* Two Bento Cards: Expense KPIs (Left) + Wallet Mini-Cards (Right) */}
+        <div className="mt-6 grid gap-4 lg:grid-cols-12">
+          {/* Left Bento: Expense KPIs + Lime Progress Bars */}
+          <div className="hs-bento-card rounded-2xl p-5 lg:col-span-7">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <p className="text-xs text-slate-400">Today&apos;s Expenses</p>
+                <div className="mt-1.5 font-heading text-2xl font-bold text-white">
+                  <CurrencyTotals
+                    items={overview?.todayExpensesByCurrency ?? []}
+                    fallbackCurrency={preferredCurrency}
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Total txns: {overview?.totalTransactionsCount ?? 0}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-400">This Month</p>
+                <div className="mt-1.5 font-heading text-2xl font-bold text-white">
+                  <CurrencyTotals
+                    items={overview?.monthExpensesByCurrency ?? []}
+                    fallbackCurrency={preferredCurrency}
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Avg daily:{' '}
+                  {formatCurrency(
+                    overview?.averageDailyExpenseByCurrency?.[0]?.amountMinor ?? 0,
+                    overview?.averageDailyExpenseByCurrency?.[0]?.currency ?? preferredCurrency
+                  )}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-400">This Year</p>
+                <div className="mt-1.5 font-heading text-2xl font-bold text-white">
+                  <CurrencyTotals
+                    items={overview?.yearExpensesByCurrency ?? []}
+                    fallbackCurrency={preferredCurrency}
+                  />
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  {overview?.periodComparison?.[0]?.label ?? 'Current period'}
+                </p>
+              </div>
+            </div>
+
+            {/* Category Progress Strip */}
+            <div className="mt-5 grid gap-3 border-t border-white/10 pt-4 sm:grid-cols-3">
+              {(categoryQuery.data?.items ?? []).slice(0, 3).map((cat) => (
+                <div key={`${cat.category}_${cat.currency}`}>
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="truncate text-slate-300">{cat.category}</span>
+                    <span className="font-semibold text-white tabular-nums">{cat.percentage}%</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-[#A3F738]"
+                      style={{ width: `${Math.min(100, Math.max(6, cat.percentage))}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+              {(categoryQuery.data?.items ?? []).length === 0 && (
+                <p className="text-xs text-slate-400 sm:col-span-3">
+                  Add expenses to see category distribution bars here.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Right Bento: Total Wallet Balance + Stacked Mini-Cards */}
+          <div className="hs-bento-card flex flex-col justify-between rounded-2xl p-5 lg:col-span-5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <p className="text-xs text-slate-400">Available Wallet Balance</p>
+                <div className="mt-1 font-heading text-3xl font-bold text-white">
+                  <CurrencyTotals
+                    items={overview?.walletBalancesByCurrency ?? []}
+                    fallbackCurrency={preferredCurrency}
+                  />
+                </div>
+              </div>
+              <Link
+                to="/wallets"
+                aria-label="Open wallets"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white"
+              >
+                <ArrowUpRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-end gap-2.5">
+              {activeWallets.slice(0, 3).map((w, idx) => {
+                const isHighlight = w.isDefault || idx === 0;
+                return (
                   <div
                     key={w.id}
-                    className="flex items-center justify-between rounded-xl border border-gray-100 bg-background p-3"
+                    className={`min-w-[104px] flex-1 rounded-2xl p-3 ${
+                      isHighlight
+                        ? 'hs-lime-card shadow-sm'
+                        : 'border border-white/10 bg-[#222B33] text-white'
+                    }`}
                   >
-                    <div>
-                      <p className="text-sm font-semibold text-ink">{w.name}</p>
-                      <p className="text-xs text-ink-muted">
-                        Spent in period: {formatCurrency(w.totalExpensesMinor, w.currency)} (
-                        {w.expenseCount} txns)
-                      </p>
-                    </div>
-                    <p className="font-heading text-sm font-bold text-primary">
+                    <p
+                      className={`truncate text-[10px] font-semibold uppercase ${
+                        isHighlight ? 'text-[#11161A]/75' : 'text-slate-400'
+                      }`}
+                    >
+                      {w.type}
+                    </p>
+                    <p className="mt-1 truncate font-heading text-sm font-bold tabular-nums">
                       {formatCurrency(w.currentBalanceMinor, w.currency)}
                     </p>
-                  </div>
-                ))
-            )}
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-          <h2 className="font-heading text-lg font-bold text-ink">Payment Method Breakdown</h2>
-          <div className="mt-4 h-56">
-            {paymentData.length === 0 ? (
-              <div className="flex h-full items-center justify-center text-sm text-ink-muted">
-                No payment method data in this period.
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={paymentData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="amount" fill="#14243D" radius={[6, 6, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Section 7 & 8: Recent Activity + Spending Insights */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <h2 className="font-heading text-lg font-bold text-ink">Recent Activity</h2>
-            <Link to="/expenses" className="text-xs font-semibold text-primary hover:underline">
-              View all
-            </Link>
-          </div>
-          <div className="mt-3 divide-y divide-gray-100">
-            {(recentQuery.data?.items ?? []).length === 0 ? (
-              <p className="py-4 text-sm text-ink-muted">No recent transactions.</p>
-            ) : (
-              (recentQuery.data?.items ?? []).map((item) => (
-                <div key={`${item.type}_${item.id}`} className="flex items-center justify-between py-2.5">
-                  <div>
-                    <p className="text-sm font-semibold text-ink">{item.title}</p>
-                    <p className="text-xs text-ink-muted">
-                      {item.type === 'wallet_transfer' ? 'Wallet Transfer' : item.category} •{' '}
-                      {item.walletName ?? 'Wallet'} •{' '}
-                      {new Date(item.transactionDate).toLocaleDateString()}
+                    <p
+                      className={`mt-1 truncate text-[11px] ${
+                        isHighlight ? 'text-[#11161A]/85 font-medium' : 'text-slate-300'
+                      }`}
+                    >
+                      {w.name}
                     </p>
                   </div>
-                  <span className="font-heading text-sm font-bold text-ink">
-                    {item.type === 'wallet_transfer' ? '' : '-'}
-                    {formatCurrency(item.amountMinor, item.currency)}
-                  </span>
+                );
+              })}
+
+              {activeWallets.length === 0 && (
+                <div className="flex flex-1 items-center gap-2 rounded-2xl border border-white/10 bg-[#222B33] p-3 text-xs text-slate-300">
+                  <Wallet className="h-4 w-4 text-[#A3F738]" />
+                  <span>No active wallets yet</span>
                 </div>
-              ))
-            )}
+              )}
+
+              <Link
+                to="/wallets"
+                className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#11161A] transition-colors hover:bg-slate-100"
+              >
+                Transfer
+              </Link>
+            </div>
           </div>
         </div>
+      </section>
 
-        <div className="rounded-2xl border border-border bg-surface p-5 shadow-card">
-          <h2 className="font-heading text-lg font-bold text-ink">Spending Insights</h2>
-          <ul className="mt-3 space-y-2.5 text-sm text-ink-muted">
-            {(overview?.insights ?? []).length === 0 ? (
-              <li>Record expenses to see factual spending insights.</li>
-            ) : (
-              overview?.insights.map((ins, i) => (
-                <li key={i} className="rounded-xl bg-background p-3 text-xs text-ink">
-                  {ins}
-                </li>
-              ))
-            )}
-          </ul>
+      {/* Lower Rounded Content Sheet (Master-Detail + Analytics) */}
+      <section className="hs-sheet rounded-3xl p-5 shadow-card sm:p-6">
+        <div className="grid gap-6 lg:grid-cols-12">
+          {/* Left: Recent Activity List with Dark Selected Pill */}
+          <div className="lg:col-span-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-lg font-bold text-ink">Recent Activity</h2>
+              <Link to="/expenses" className="text-xs font-semibold text-ink-muted hover:text-ink">
+                View all →
+              </Link>
+            </div>
+
+            <div className="mt-4 space-y-2">
+              {recentItems.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-border p-6 text-center text-sm text-ink-muted">
+                  No recent transactions yet.
+                </p>
+              ) : (
+                recentItems.map((tx) => {
+                  const key = `${tx.type}_${tx.id}`;
+                  const isSelected = activeTx && `${activeTx.type}_${activeTx.id}` === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setSelectedTxId(key)}
+                      className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3 text-left transition-all ${
+                        isSelected
+                          ? 'hs-row-selected shadow-sm'
+                          : 'border border-border bg-surface hover:bg-surface-muted'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{tx.title}</p>
+                        <p
+                          className={`truncate text-xs ${
+                            isSelected ? 'text-slate-300' : 'text-ink-muted'
+                          }`}
+                        >
+                          {tx.category ?? 'Wallet Transfer'} •{' '}
+                          {new Date(tx.transactionDate).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <span
+                          className={`font-heading text-sm font-bold tabular-nums ${
+                            isSelected
+                              ? 'text-[#A3F738]'
+                              : tx.type === 'wallet_transfer'
+                                ? 'text-ink-muted'
+                                : 'text-ink'
+                          }`}
+                        >
+                          {tx.type === 'wallet_transfer' ? '⇄ ' : '-'}
+                          {formatCurrency(tx.amountMinor, tx.currency)}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Right: Expense Trend + Breakdown Charts */}
+          <div className="space-y-6 lg:col-span-7">
+            <div className="rounded-2xl border border-border bg-background/50 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-heading text-base font-bold text-ink">Expense Trend</h2>
+                <div className="flex rounded-full border border-border bg-surface p-0.5 text-xs">
+                  {(['daily', 'weekly', 'monthly', 'yearly'] as TrendGranularity[]).map((g) => (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => setGranularity(g)}
+                      className={`rounded-full px-3 py-1 font-medium capitalize transition-colors ${
+                        granularity === g ? 'hs-pill-active' : 'text-ink-muted hover:text-ink'
+                      }`}
+                    >
+                      {g}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mt-4 h-60">
+                {(trendQuery.data?.points ?? []).length === 0 ? (
+                  <div className="flex h-full items-center justify-center text-sm text-ink-muted">
+                    No expenses in the selected period.
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart
+                      data={(trendQuery.data?.points ?? []).map((item) => ({
+                        ...item,
+                        amount: fromMinorUnits(item.totalMinor, item.currency),
+                      }))}
+                    >
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                      <YAxis tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Line
+                        type="monotone"
+                        dataKey="amount"
+                        stroke="#11161A"
+                        strokeWidth={2.5}
+                        dot={{ r: 3.5, fill: '#A3F738', stroke: '#11161A', strokeWidth: 1.5 }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border border-border bg-background/50 p-4">
+                <h3 className="font-heading text-sm font-bold text-ink">Category Breakdown</h3>
+                <div className="mt-3 h-48">
+                  {(categoryQuery.data?.items ?? []).length === 0 ? (
+                    <div className="flex h-full items-center justify-center text-xs text-ink-muted">
+                      No category data yet.
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={(categoryQuery.data?.items ?? []).map((c) => ({
+                            name: c.category,
+                            value: fromMinorUnits(c.totalMinor, c.currency),
+                          }))}
+                          dataKey="value"
+                          nameKey="name"
+                          innerRadius={40}
+                          outerRadius={68}
+                        >
+                          {(categoryQuery.data?.items ?? []).map((c, idx) => (
+                            <Cell key={c.category} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
+                          ))}
+                        </Pie>
+                        <Tooltip />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-background/50 p-4">
+                <h3 className="font-heading text-sm font-bold text-ink">Payment Methods</h3>
+                <div className="mt-3 h-48">
+                  {(paymentQuery.data?.items ?? []).length === 0 ? (
+                    <div className="flex h-full items-center justify-center text-xs text-ink-muted">
+                      No payment data yet.
+                    </div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={(paymentQuery.data?.items ?? []).map((p) => ({
+                          name: PAYMENT_METHOD_LABELS[p.paymentMethod],
+                          amount: fromMinorUnits(p.totalMinor, p.currency),
+                        }))}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                        <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+                        <YAxis tick={{ fontSize: 10 }} />
+                        <Tooltip />
+                        <Bar dataKey="amount" fill="#181F25" radius={[8, 8, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
+
+      {/* Period Comparison Strip */}
+      {(overview?.periodComparison ?? []).length > 0 && (
+        <section className="hs-sheet rounded-2xl p-5 shadow-card">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {overview!.periodComparison.map((cmp) => (
+              <div
+                key={cmp.currency}
+                className="flex items-center justify-between rounded-xl border border-border bg-background/60 p-3.5"
+              >
+                <div>
+                  <p className="text-xs font-medium text-ink-muted">
+                    Month-over-Month ({cmp.currency})
+                  </p>
+                  <p className="mt-1 text-sm font-bold text-ink tabular-nums">
+                    {formatCurrency(cmp.currentMonthMinor, cmp.currency)} vs{' '}
+                    {formatCurrency(cmp.previousMonthMinor, cmp.currency)}
+                  </p>
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                    cmp.trend === 'up'
+                      ? 'bg-danger/10 text-danger'
+                      : cmp.trend === 'down'
+                        ? 'bg-success/10 text-success'
+                        : 'bg-surface-muted text-ink-muted'
+                  }`}
+                >
+                  {cmp.trend === 'up' && <TrendingUp className="h-3.5 w-3.5" />}
+                  {cmp.trend === 'down' && <TrendingDown className="h-3.5 w-3.5" />}
+                  {cmp.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
