@@ -35,6 +35,26 @@ export function DataManagementPage() {
   const [restoreJson, setRestoreJson] = useState('');
   const [restorePreview, setRestorePreview] = useState<RestorePreviewDTO | null>(null);
   const [confirmChecked, setConfirmChecked] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const handleDownload = async (
+    id: string,
+    action: () => Promise<{ status: string; fileName: string }>
+  ) => {
+    if (downloadingId) return;
+    setDownloadingId(id);
+    setErrorMessage(null);
+    try {
+      const outcome = await action();
+      if (outcome.status === 'shared') {
+        setStatusMessage(`Ready to save or share ${outcome.fileName}.`);
+      }
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Download failed');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const exportsQuery = useQuery({
     queryKey: ['data-management', 'exports'],
@@ -293,11 +313,16 @@ export function DataManagementPage() {
                     {job.status === 'completed' && (
                       <button
                         type="button"
-                        onClick={() => void dataManagementApi.downloadExport(job.id, job.fileName)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary-light/80"
+                        disabled={downloadingId === job.id}
+                        onClick={() =>
+                          void handleDownload(job.id, () =>
+                            dataManagementApi.downloadExport(job.id, job.fileName)
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary-light/80 disabled:opacity-50"
                       >
                         <Download className="h-3.5 w-3.5" />
-                        Download
+                        {downloadingId === job.id ? 'Preparing…' : 'Download'}
                       </button>
                     )}
                   </div>
@@ -362,11 +387,16 @@ export function DataManagementPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => void dataManagementApi.downloadBackup(b.id, b.fileName)}
-                    className="inline-flex items-center gap-1 rounded-lg bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary-light/80"
+                    disabled={downloadingId === b.id}
+                    onClick={() =>
+                      void handleDownload(b.id, () =>
+                        dataManagementApi.downloadBackup(b.id, b.fileName)
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg bg-primary-light px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary-light/80 disabled:opacity-50"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    Download
+                    {downloadingId === b.id ? 'Preparing…' : 'Download'}
                   </button>
                   <button
                     type="button"

@@ -7,6 +7,7 @@ import {
   getAccessToken,
   refreshAccessToken,
 } from './apiClient';
+import { isNativeMobilePlatform } from './nativeTokenStorage';
 
 export function getApiOriginBase(): string {
   return API_BASE_URL.replace(/\/api\/v1$/, '');
@@ -23,6 +24,9 @@ function sendXhrUpload<T>(
     xhr.open('POST', `${API_BASE_URL}${path}`);
     xhr.withCredentials = true;
     xhr.timeout = 45_000;
+    if (isNativeMobilePlatform()) {
+      xhr.setRequestHeader('x-client-type', 'mobile');
+    }
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
 
     xhr.upload.onprogress = (evt) => {

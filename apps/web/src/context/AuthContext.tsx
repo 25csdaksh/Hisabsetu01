@@ -17,6 +17,7 @@ import {
   setOnUnauthorized,
 } from '@/services/apiClient';
 import { authApi } from '@/services/authApi';
+import { unregisterNativePushDevice } from '@/services/nativePushService';
 import { nativeTokenStorage } from '@/services/nativeTokenStorage';
 import { applyThemePreference } from '@/utils/theme';
 
@@ -258,6 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
+      await unregisterNativePushDevice();
       await authApi.logout();
     } finally {
       clearAuth();
@@ -266,6 +268,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logoutAll = useCallback(async () => {
     try {
+      await unregisterNativePushDevice();
       await authApi.logoutAll();
     } finally {
       clearAuth();

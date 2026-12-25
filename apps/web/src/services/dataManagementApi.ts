@@ -6,12 +6,25 @@ import type {
 } from '@hisabsetu/shared';
 import type { ExportFormat, ExportType } from '@hisabsetu/constants';
 import { API_BASE_URL, apiRequest, getAccessToken } from './apiClient';
+import { saveAndShareBlob, type SaveShareOutcome } from './nativeFileService';
+import { isNativeMobilePlatform } from './nativeTokenStorage';
 
-async function downloadAuthenticatedBlob(path: string, fallbackName: string): Promise<void> {
+async function downloadAuthenticatedBlob(
+  path: string,
+  fallbackName: string
+): Promise<SaveShareOutcome> {
   const token = getAccessToken();
+  const headers: Record<string, string> = {};
+  if (isNativeMobilePlatform()) {
+    headers['x-client-type'] = 'mobile';
+  }
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
   const res = await fetch(`${API_BASE_URL}${path}`, {
     credentials: 'include',
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers,
   });
   if (!res.ok) {
     throw new Error(`Download failed (${res.status})`);
@@ -21,14 +34,7 @@ async function downloadAuthenticatedBlob(path: string, fallbackName: string): Pr
   const match = /filename="([^"]+)"/i.exec(disposition);
   const fileName = match?.[1] ?? fallbackName;
 
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  return saveAndShareBlob(blob, fileName);
 }
 
 export const dataManagementApi = {

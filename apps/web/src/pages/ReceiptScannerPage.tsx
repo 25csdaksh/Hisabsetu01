@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, RefreshCw, RotateCw, Trash2, Upload } from 'lucide-react';
+import { Camera, Image as ImageIcon, RefreshCw, RotateCw, Trash2, Upload } from 'lucide-react';
 import { fromMinorUnits, toMinorUnits } from '@hisabsetu/calculations';
 import {
   ALLOWED_ATTACHMENT_MIME_TYPES,
@@ -16,6 +16,8 @@ import {
 import type { ReceiptScanDTO } from '@hisabsetu/shared';
 import { financeApi } from '@/services/financeApi';
 import { ApiClientError } from '@/services/apiClient';
+import { captureReceiptPhoto } from '@/services/nativeCameraService';
+import { isNativeMobilePlatform } from '@/services/nativeTokenStorage';
 import { getApiOriginBase, receiptApi } from '@/services/receiptApi';
 
 type ScanPhase =
@@ -93,6 +95,8 @@ export function ReceiptScannerPage() {
   const [rotationDeg, setRotationDeg] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [capturingNative, setCapturingNative] = useState(false);
+  const isNative = isNativeMobilePlatform();
 
   // Editable review state
   const [title, setTitle] = useState('');
@@ -164,6 +168,23 @@ export function ReceiptScannerPage() {
 
     replaceLocalPreview(isPreviewableFile(file) ? URL.createObjectURL(file) : null);
     uploadAndProcessMutation.mutate(file);
+  };
+
+  const handleNativePhoto = async (mode: 'camera' | 'gallery') => {
+    if (capturingNative || uploadAndProcessMutation.isPending) return;
+    setCapturingNative(true);
+    setErrorMsg(null);
+    try {
+      const outcome = await captureReceiptPhoto(mode);
+      if (outcome.status === 'success') {
+        handleFileSelected(outcome.file);
+      } else if (outcome.status === 'denied' || outcome.status === 'error') {
+        setErrorMsg(outcome.message);
+      }
+      // 'cancelled' intentionally shows no error
+    } finally {
+      setCapturingNative(false);
+    }
   };
 
   const uploadAndProcessMutation = useMutation({
@@ -346,36 +367,61 @@ export function ReceiptScannerPage() {
         )}
 
         <div className="mt-4 flex flex-col justify-center gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
-          <label className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover sm:w-auto">
-            Choose File
-            <input
-              type="file"
-              accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
-              className="hidden"
-              disabled={uploadAndProcessMutation.isPending}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileSelected(file);
-                e.target.value = '';
-              }}
-            />
-          </label>
-          <label className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface-muted sm:w-auto">
-            <Camera className="h-4 w-4" />
-            Camera Capture
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              disabled={uploadAndProcessMutation.isPending}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileSelected(file);
-                e.target.value = '';
-              }}
-            />
-          </label>
+          {isNative ? (
+            <>
+              <button
+                type="button"
+                disabled={capturingNative || uploadAndProcessMutation.isPending}
+                onClick={() => void handleNativePhoto('camera')}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover disabled:opacity-50 sm:w-auto"
+              >
+                <Camera className="h-4 w-4" />
+                Camera Capture
+              </button>
+              <button
+                type="button"
+                disabled={capturingNative || uploadAndProcessMutation.isPending}
+                onClick={() => void handleNativePhoto('gallery')}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface-muted disabled:opacity-50 sm:w-auto"
+              >
+                <ImageIcon className="h-4 w-4" />
+                Choose from Gallery
+              </button>
+            </>
+          ) : (
+            <>
+              <label className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover sm:w-auto">
+                Choose File
+                <input
+                  type="file"
+                  accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+                  className="hidden"
+                  disabled={uploadAndProcessMutation.isPending}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleFileSelected(file);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+              <label className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface-muted sm:w-auto">
+                <Camera className="h-4 w-4" />
+                Camera Capture
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  className="hidden"
+                  disabled={uploadAndProcessMutation.isPending}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleFileSelected(file);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </>
+          )}
         </div>
 
         {(phase === 'UPLOADING' || phase === 'PROCESSING_OCR') && (

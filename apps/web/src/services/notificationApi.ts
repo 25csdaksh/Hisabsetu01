@@ -81,4 +81,25 @@ export const notificationApi = {
       body: JSON.stringify(payload),
     });
   },
+
+  // Device Push Tokens
+  registerPushToken(payload: {
+    token: string;
+    platform: 'ios' | 'android' | 'web';
+    deviceId?: string;
+  }) {
+    return apiRequest<{ device: { id: string; platform: string; status: string } }>(
+      '/devices/push-token',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  revokePushDevice(deviceId: string) {
+    return apiRequest<Record<string, never>>(`/devices/${deviceId}`, {
+      method: 'DELETE',
+    });
+  },
 };

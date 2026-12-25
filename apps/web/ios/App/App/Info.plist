@@ -45,5 +45,9 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>HisabSetu uses your camera to capture receipt photos for OCR expense scanning.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>HisabSetu accesses your photo library so you can select receipt images for expense scanning.</string>
 </dict>
 </plist>

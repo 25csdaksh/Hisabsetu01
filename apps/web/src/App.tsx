@@ -5,6 +5,7 @@ import { AuthLoadingScreen, ProtectedRoute, PublicOnlyRoute, RootEntryGate } fro
 import { AuthProvider } from '@/context/AuthContext';
 import { OfflineBanner } from '@/components/ui/OfflineBanner';
 import { useAndroidBackButton } from '@/hooks/useAndroidBackButton';
+import { useNativePushNotifications } from '@/hooks/useNativePushNotifications';
 import { AppLayout } from '@/layouts/AppLayout';
 
 const LandingPage = lazy(() =>
@@ -86,6 +87,7 @@ const queryClient = new QueryClient({
 
 function NativeShellHooks() {
   useAndroidBackButton();
+  useNativePushNotifications();
   return <OfflineBanner />;
 }
 
