@@ -73,6 +73,17 @@ export const dashboardController = {
     const items = await dashboardService.getGroupActivityForUser(getUserId(req), 50);
     res.status(200).json({ success: true, data: { items } });
   },
+
+  async groupAnalytics(req: Request, res: Response) {
+    const data = await dashboardService.getGroupAnalytics(getUserId(req), {
+      groupId: typeof req.query.groupId === 'string' ? req.query.groupId : undefined,
+      preset: typeof req.query.preset === 'string' ? (req.query.preset as DatePreset) : 'this_month',
+      startDate: typeof req.query.startDate === 'string' ? req.query.startDate : undefined,
+      endDate: typeof req.query.endDate === 'string' ? req.query.endDate : undefined,
+      currency: typeof req.query.currency === 'string' ? req.query.currency : undefined,
+    });
+    res.status(200).json({ success: true, data });
+  },
 };
 
 export const reportController = {

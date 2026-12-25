@@ -24,6 +24,25 @@ const WalletAnalyticsSection = lazy(() =>
     default: m.WalletAnalyticsSection,
   }))
 );
+const GroupAnalyticsSection = lazy(() =>
+  import('@/components/dashboard/GroupAnalyticsSection').then((m) => ({
+    default: m.GroupAnalyticsSection,
+  }))
+);
+
+function mergeCurrencyTotals(
+  personal: CurrencyAmountDTO[],
+  group: CurrencyAmountDTO[] = []
+): CurrencyAmountDTO[] {
+  const map = new Map<CurrencyCode, number>();
+  for (const p of personal) {
+    map.set(p.currency, (map.get(p.currency) ?? 0) + p.amountMinor);
+  }
+  for (const g of group) {
+    map.set(g.currency, (map.get(g.currency) ?? 0) + g.amountMinor);
+  }
+  return Array.from(map.entries()).map(([currency, amountMinor]) => ({ currency, amountMinor }));
+}
 
 function CurrencyTotals({
   items,
@@ -200,35 +219,51 @@ export function HomePage() {
                 <p className="text-xs text-slate-400">Today&apos;s Expenses</p>
                 <div className="mt-1.5 font-heading text-2xl font-bold text-white">
                   <CurrencyTotals
-                    items={overview?.todayExpensesByCurrency ?? []}
+                    items={mergeCurrencyTotals(
+                      overview?.todayExpensesByCurrency ?? [],
+                      overview?.todayGroupSharesByCurrency ?? []
+                    )}
                     fallbackCurrency={preferredCurrency}
                   />
                 </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Total txns: {overview?.totalTransactionsCount ?? 0}
-                </p>
+                {(overview?.todayGroupSharesByCurrency ?? []).length > 0 ? (
+                  <p className="mt-1 text-[11px] text-[#A3F738]">
+                    Incl. group:{' '}
+                    {(overview?.todayGroupSharesByCurrency ?? [])
+                      .map((item) => formatCurrency(item.amountMinor, item.currency))
+                      .join(' • ')}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Total txns: {overview?.totalTransactionsCount ?? 0}
+                  </p>
+                )}
               </div>
               <div>
                 <p className="text-xs text-slate-400">This Month</p>
                 <div className="mt-1.5 font-heading text-2xl font-bold text-white">
                   <CurrencyTotals
-                    items={overview?.monthExpensesByCurrency ?? []}
+                    items={mergeCurrencyTotals(
+                      overview?.monthExpensesByCurrency ?? [],
+                      overview?.monthGroupSharesByCurrency ?? []
+                    )}
                     fallbackCurrency={preferredCurrency}
                   />
                 </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Avg daily:{' '}
-                  {formatCurrency(
-                    overview?.averageDailyExpenseByCurrency?.[0]?.amountMinor ?? 0,
-                    overview?.averageDailyExpenseByCurrency?.[0]?.currency ?? preferredCurrency
-                  )}
-                </p>
-                {(overview?.monthGroupSharesByCurrency ?? []).length > 0 && (
+                {(overview?.monthGroupSharesByCurrency ?? []).length > 0 ? (
                   <p className="mt-1 text-[11px] text-[#A3F738]">
-                    Group share:{' '}
+                    Incl. group:{' '}
                     {(overview?.monthGroupSharesByCurrency ?? [])
                       .map((item) => formatCurrency(item.amountMinor, item.currency))
                       .join(' • ')}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Avg daily:{' '}
+                    {formatCurrency(
+                      overview?.averageDailyExpenseByCurrency?.[0]?.amountMinor ?? 0,
+                      overview?.averageDailyExpenseByCurrency?.[0]?.currency ?? preferredCurrency
+                    )}
                   </p>
                 )}
               </div>
@@ -236,13 +271,25 @@ export function HomePage() {
                 <p className="text-xs text-slate-400">This Year</p>
                 <div className="mt-1.5 font-heading text-2xl font-bold text-white">
                   <CurrencyTotals
-                    items={overview?.yearExpensesByCurrency ?? []}
+                    items={mergeCurrencyTotals(
+                      overview?.yearExpensesByCurrency ?? [],
+                      overview?.yearGroupSharesByCurrency ?? []
+                    )}
                     fallbackCurrency={preferredCurrency}
                   />
                 </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  {overview?.periodComparison?.[0]?.label ?? 'Current period'}
-                </p>
+                {(overview?.yearGroupSharesByCurrency ?? []).length > 0 ? (
+                  <p className="mt-1 text-[11px] text-[#A3F738]">
+                    Incl. group:{' '}
+                    {(overview?.yearGroupSharesByCurrency ?? [])
+                      .map((item) => formatCurrency(item.amountMinor, item.currency))
+                      .join(' • ')}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    {overview?.periodComparison?.[0]?.label ?? 'Current period'}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -559,6 +606,15 @@ export function HomePage() {
         }
       >
         <WalletAnalyticsSection wallets={walletQuery.data?.wallets ?? []} />
+      </Suspense>
+
+      {/* Group Expense Analytics (Pie & Member Comparison Bar Chart) */}
+      <Suspense
+        fallback={
+          <div className="h-96 animate-pulse rounded-3xl border border-border bg-surface p-6" />
+        }
+      >
+        <GroupAnalyticsSection groups={myGroups} />
       </Suspense>
 
       {/* Period Comparison Strip */}

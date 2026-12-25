@@ -506,10 +506,12 @@ export interface DashboardOverviewDTO {
   defaultWalletId?: string;
   walletBalancesByCurrency: CurrencyAmountDTO[];
   todayExpensesByCurrency: CurrencyAmountDTO[];
+  todayGroupSharesByCurrency?: CurrencyAmountDTO[];
   weekExpensesByCurrency: CurrencyAmountDTO[];
   monthExpensesByCurrency: CurrencyAmountDTO[];
   monthGroupSharesByCurrency?: CurrencyAmountDTO[];
   yearExpensesByCurrency: CurrencyAmountDTO[];
+  yearGroupSharesByCurrency?: CurrencyAmountDTO[];
   totalTransactionsCount: number;
   averageDailyExpenseByCurrency: CurrencyAmountDTO[];
   highestSingleExpense: {

@@ -16,6 +16,7 @@ import type { DatePreset, TrendGranularity } from '@hisabsetu/validation';
 import {
   ExpenseModel,
   GroupExpenseModel,
+  GroupMemberModel,
   GroupModel,
   GroupSettlementModel,
   UserModel,
@@ -174,15 +175,24 @@ export const dashboardService = {
             isDeleted: false,
             status: 'active',
             'splits.userId': userObjectId,
-            expenseDate: { $gte: monthBounds.startDate, $lte: monthBounds.endDate },
           },
         },
         { $unwind: '$splits' },
         { $match: { 'splits.userId': userObjectId, 'splits.shareMinor': { $gt: 0 } } },
         {
-          $group: {
-            _id: '$currency',
-            totalMinor: { $sum: '$splits.shareMinor' },
+          $facet: {
+            today: [
+              { $match: { expenseDate: { $gte: todayBounds.startDate, $lte: todayBounds.endDate } } },
+              { $group: { _id: '$currency', totalMinor: { $sum: '$splits.shareMinor' } } },
+            ],
+            month: [
+              { $match: { expenseDate: { $gte: monthBounds.startDate, $lte: monthBounds.endDate } } },
+              { $group: { _id: '$currency', totalMinor: { $sum: '$splits.shareMinor' } } },
+            ],
+            year: [
+              { $match: { expenseDate: { $gte: yearBounds.startDate, $lte: yearBounds.endDate } } },
+              { $group: { _id: '$currency', totalMinor: { $sum: '$splits.shareMinor' } } },
+            ],
           },
         },
       ]),
@@ -249,6 +259,7 @@ export const dashboardService = {
       insights.push(`${comp.currency}: ${comp.label}.`);
     }
 
+    const groupFacet = groupShareAgg[0] ?? {};
     return {
       timezone,
       preferredCurrency,
@@ -259,10 +270,12 @@ export const dashboardService = {
         amountMinor,
       })),
       todayExpensesByCurrency: mapCurrencyTotals(facet.today ?? []),
+      todayGroupSharesByCurrency: mapCurrencyTotals(groupFacet.today ?? []),
       weekExpensesByCurrency: mapCurrencyTotals(facet.week ?? []),
       monthExpensesByCurrency,
-      monthGroupSharesByCurrency: mapCurrencyTotals(groupShareAgg ?? []),
+      monthGroupSharesByCurrency: mapCurrencyTotals(groupFacet.month ?? []),
       yearExpensesByCurrency: mapCurrencyTotals(facet.year ?? []),
+      yearGroupSharesByCurrency: mapCurrencyTotals(groupFacet.year ?? []),
       totalTransactionsCount: Number(facet.totalCount?.[0]?.count ?? 0),
       averageDailyExpenseByCurrency,
       highestSingleExpense,
@@ -866,5 +879,170 @@ export const dashboardService = {
     return [...shares, ...paidSettlements]
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
       .slice(0, limit);
+  },
+
+  async getGroupAnalytics(
+    userId: string,
+    query: {
+      groupId?: string;
+      preset?: DatePreset;
+      startDate?: string;
+      endDate?: string;
+      currency?: string;
+    },
+    now: Date = new Date()
+  ) {
+    const { userObjectId, timezone } = await getUserContext(userId);
+    const preset: DatePreset = query.preset ?? 'this_month';
+    const bounds = getPeriodBounds(preset, timezone, now, query.startDate, query.endDate);
+
+    const memberships = await GroupMemberModel.find({
+      userId: userObjectId,
+      status: 'active',
+    })
+      .select('groupId')
+      .lean();
+    const allowedGroupIds = memberships.map((m) => m.groupId.toString());
+
+    const targetIds =
+      query.groupId && mongoose.isValidObjectId(query.groupId) && allowedGroupIds.includes(query.groupId)
+        ? [new mongoose.Types.ObjectId(query.groupId)]
+        : allowedGroupIds.map((id) => new mongoose.Types.ObjectId(id));
+
+    if (targetIds.length === 0) {
+      return {
+        availableCurrencies: [] as CurrencyCode[],
+        activeCurrency: null as CurrencyCode | null,
+        requiresCurrencySelection: false,
+        totalGroupExpensesMinor: 0,
+        myTotalShareMinor: 0,
+        expenseCount: 0,
+        categoryBreakdown: [] as Array<{
+          category: string;
+          color: string;
+          totalMinor: number;
+          count: number;
+          percentage: number;
+        }>,
+        memberBreakdown: [] as Array<{
+          userId: string;
+          fullName: string;
+          totalShareMinor: number;
+          totalPaidMinor: number;
+        }>,
+      };
+    }
+
+    const groups = await GroupModel.find({ _id: { $in: targetIds } })
+      .select('_id currency')
+      .lean();
+    const availableCurrencies = Array.from(
+      new Set(groups.map((g) => g.currency as CurrencyCode))
+    ).sort();
+
+    const requestedCurr = query.currency as CurrencyCode | undefined;
+    const activeCurrency: CurrencyCode | null =
+      requestedCurr && availableCurrencies.includes(requestedCurr)
+        ? requestedCurr
+        : availableCurrencies.length === 1
+          ? availableCurrencies[0]
+          : null;
+
+    if (!activeCurrency) {
+      return {
+        availableCurrencies,
+        activeCurrency: null,
+        requiresCurrencySelection: true,
+        totalGroupExpensesMinor: 0,
+        myTotalShareMinor: 0,
+        expenseCount: 0,
+        categoryBreakdown: [],
+        memberBreakdown: [],
+      };
+    }
+
+    const matchingGroupIds = groups
+      .filter((g) => (g.currency as CurrencyCode) === activeCurrency)
+      .map((g) => g._id);
+
+    const expenses = await GroupExpenseModel.find({
+      groupId: { $in: matchingGroupIds },
+      currency: activeCurrency,
+      isDeleted: false,
+      status: 'active',
+      expenseDate: { $gte: bounds.startDate, $lte: bounds.endDate },
+    }).lean();
+
+    let totalGroupExpensesMinor = 0;
+    let myTotalShareMinor = 0;
+    const catMap = new Map<string, { totalMinor: number; count: number }>();
+    const memberShareMap = new Map<string, number>();
+    const memberPaidMap = new Map<string, number>();
+
+    for (const exp of expenses) {
+      totalGroupExpensesMinor += exp.totalAmountMinor;
+      const cat = catMap.get(exp.category) ?? { totalMinor: 0, count: 0 };
+      cat.totalMinor += exp.totalAmountMinor;
+      cat.count += 1;
+      catMap.set(exp.category, cat);
+
+      for (const s of exp.splits) {
+        const uid = s.userId.toString();
+        memberShareMap.set(uid, (memberShareMap.get(uid) ?? 0) + s.shareMinor);
+        if (uid === userId) myTotalShareMinor += s.shareMinor;
+      }
+
+      if (exp.payers && exp.payers.length > 0) {
+        for (const p of exp.payers) {
+          const uid = p.userId.toString();
+          memberPaidMap.set(uid, (memberPaidMap.get(uid) ?? 0) + p.amountMinor);
+        }
+      } else {
+        const uid = exp.paidByUserId.toString();
+        memberPaidMap.set(uid, (memberPaidMap.get(uid) ?? 0) + exp.totalAmountMinor);
+      }
+    }
+
+    const allUserIds = Array.from(new Set([...memberShareMap.keys(), ...memberPaidMap.keys()]));
+    const users =
+      allUserIds.length > 0
+        ? await UserModel.find({ _id: { $in: allUserIds } })
+            .select('_id fullName')
+            .lean()
+        : [];
+    const nameMap = new Map(users.map((u) => [u._id.toString(), u.fullName]));
+
+    const categoryBreakdown = Array.from(catMap.entries())
+      .map(([category, v]) => ({
+        category,
+        color: getCategoryColor(category),
+        totalMinor: v.totalMinor,
+        count: v.count,
+        percentage:
+          totalGroupExpensesMinor > 0
+            ? Number(((v.totalMinor / totalGroupExpensesMinor) * 100).toFixed(1))
+            : 0,
+      }))
+      .sort((a, b) => b.totalMinor - a.totalMinor);
+
+    const memberBreakdown = allUserIds
+      .map((uid) => ({
+        userId: uid,
+        fullName: nameMap.get(uid) ?? 'Member',
+        totalShareMinor: memberShareMap.get(uid) ?? 0,
+        totalPaidMinor: memberPaidMap.get(uid) ?? 0,
+      }))
+      .sort((a, b) => b.totalShareMinor - a.totalShareMinor);
+
+    return {
+      availableCurrencies,
+      activeCurrency,
+      requiresCurrencySelection: false,
+      totalGroupExpensesMinor,
+      myTotalShareMinor,
+      expenseCount: expenses.length,
+      categoryBreakdown,
+      memberBreakdown,
+    };
   },
 };

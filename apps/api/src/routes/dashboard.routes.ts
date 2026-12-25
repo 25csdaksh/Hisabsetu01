@@ -46,5 +46,6 @@ router.get(
   asyncHandler(dashboardController.topCategories)
 );
 router.get('/group-activity', asyncHandler(dashboardController.groupActivity));
+router.get('/group-analytics', asyncHandler(dashboardController.groupAnalytics));
 
 export const dashboardRoutes = router;

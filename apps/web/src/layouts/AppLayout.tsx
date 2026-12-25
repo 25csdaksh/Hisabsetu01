@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
   Bell,
-  Download,
   Home,
   LogOut,
   Menu,
@@ -29,6 +28,30 @@ import {
   subscribeSystemTheme,
 } from '@/utils/theme';
 
+const FolderDocumentIcon = ({ className = 'h-4 w-4' }: { className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={className}
+    aria-hidden="true"
+  >
+    <path
+      d="M7 10.5V4.5C7 3.95 7.45 3.5 8 3.5H14.17L17 6.33V10.5"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path d="M9.5 6.5H12.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    <path d="M9.5 9H14.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+    <path
+      d="M3 10.5C3 9.4 3.9 8.5 5 8.5H8.8C9.35 8.5 9.88 8.72 10.27 9.11L11.16 10H19C20.1 10 21 10.9 21 12V18.5C21 19.6 20.1 20.5 19 20.5H5C3.9 20.5 3 19.6 3 18.5V10.5Z"
+      fill="currentColor"
+    />
+  </svg>
+);
+
 const primaryTabs = [
   { to: '/', label: 'Dashboard', icon: Home, end: true },
   { to: '/expenses', label: 'Expenses', icon: Receipt, end: false },
@@ -41,7 +64,7 @@ const primaryTabs = [
 const allNavItems = [
   ...primaryTabs,
   { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
-  { to: '/settings/data-management', label: 'Export & Backup', icon: Download, end: false },
+  { to: '/settings/data-management', label: 'Export & Backup', icon: FolderDocumentIcon, end: false },
   { to: '/settings', label: 'Settings', icon: Settings, end: true },
 ];
 
@@ -213,7 +236,7 @@ export function AppLayout() {
               title="Export & Backup (PDF, JSON, ZIP)"
               className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
             >
-              <Download className="h-3.5 w-3.5" />
+              <FolderDocumentIcon className="h-4 w-4" />
               <span className="hidden xl:inline">Backup</span>
             </Link>
 

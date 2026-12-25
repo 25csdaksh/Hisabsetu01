@@ -98,6 +98,36 @@ export const dashboardApi = {
     }>('/dashboard/group-activity');
   },
 
+  getGroupAnalytics(params: {
+    groupId?: string;
+    preset?: DatePreset;
+    startDate?: string;
+    endDate?: string;
+    currency?: string;
+  }) {
+    return apiRequest<{
+      availableCurrencies: Array<'INR' | 'USD' | 'EUR' | 'GBP' | 'AED'>;
+      activeCurrency: 'INR' | 'USD' | 'EUR' | 'GBP' | 'AED' | null;
+      requiresCurrencySelection: boolean;
+      totalGroupExpensesMinor: number;
+      myTotalShareMinor: number;
+      expenseCount: number;
+      categoryBreakdown: Array<{
+        category: string;
+        color: string;
+        totalMinor: number;
+        count: number;
+        percentage: number;
+      }>;
+      memberBreakdown: Array<{
+        userId: string;
+        fullName: string;
+        totalShareMinor: number;
+        totalPaidMinor: number;
+      }>;
+    }>(`/dashboard/group-analytics${toQs(params)}`);
+  },
+
   getReport(params: Record<string, string | number | undefined>) {
     return apiRequest<FinancialReportDTO>(`/reports${toQs(params)}`);
   },
