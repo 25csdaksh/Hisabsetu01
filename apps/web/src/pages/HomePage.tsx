@@ -44,6 +44,16 @@ function mergeCurrencyTotals(
   return Array.from(map.entries()).map(([currency, amountMinor]) => ({ currency, amountMinor }));
 }
 
+function formatCurrencyList(
+  items: CurrencyAmountDTO[],
+  fallbackCurrency: CurrencyCode
+): string {
+  if (!items || items.length === 0) {
+    return formatCurrency(0, fallbackCurrency);
+  }
+  return items.map((item) => formatCurrency(item.amountMinor, item.currency)).join(' + ');
+}
+
 function CurrencyTotals({
   items,
   fallbackCurrency,
@@ -226,18 +236,19 @@ export function HomePage() {
                     fallbackCurrency={preferredCurrency}
                   />
                 </div>
-                {(overview?.todayGroupSharesByCurrency ?? []).length > 0 ? (
-                  <p className="mt-1 text-[11px] text-[#A3F738]">
-                    Incl. group:{' '}
-                    {(overview?.todayGroupSharesByCurrency ?? [])
-                      .map((item) => formatCurrency(item.amountMinor, item.currency))
-                      .join(' • ')}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    Total txns: {overview?.totalTransactionsCount ?? 0}
-                  </p>
-                )}
+                <p className="mt-1 text-[11px] text-slate-300 tabular-nums">
+                  Personal:{' '}
+                  <span className="font-medium text-white">
+                    {formatCurrencyList(overview?.todayExpensesByCurrency ?? [], preferredCurrency)}
+                  </span>{' '}
+                  • Group:{' '}
+                  <span className="font-medium text-[#A3F738]">
+                    {formatCurrencyList(
+                      overview?.todayGroupSharesByCurrency ?? [],
+                      preferredCurrency
+                    )}
+                  </span>
+                </p>
               </div>
               <div>
                 <p className="text-xs text-slate-400">This Month</p>
@@ -250,22 +261,19 @@ export function HomePage() {
                     fallbackCurrency={preferredCurrency}
                   />
                 </div>
-                {(overview?.monthGroupSharesByCurrency ?? []).length > 0 ? (
-                  <p className="mt-1 text-[11px] text-[#A3F738]">
-                    Incl. group:{' '}
-                    {(overview?.monthGroupSharesByCurrency ?? [])
-                      .map((item) => formatCurrency(item.amountMinor, item.currency))
-                      .join(' • ')}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    Avg daily:{' '}
-                    {formatCurrency(
-                      overview?.averageDailyExpenseByCurrency?.[0]?.amountMinor ?? 0,
-                      overview?.averageDailyExpenseByCurrency?.[0]?.currency ?? preferredCurrency
+                <p className="mt-1 text-[11px] text-slate-300 tabular-nums">
+                  Personal:{' '}
+                  <span className="font-medium text-white">
+                    {formatCurrencyList(overview?.monthExpensesByCurrency ?? [], preferredCurrency)}
+                  </span>{' '}
+                  • Group:{' '}
+                  <span className="font-medium text-[#A3F738]">
+                    {formatCurrencyList(
+                      overview?.monthGroupSharesByCurrency ?? [],
+                      preferredCurrency
                     )}
-                  </p>
-                )}
+                  </span>
+                </p>
               </div>
               <div>
                 <p className="text-xs text-slate-400">This Year</p>
@@ -278,18 +286,19 @@ export function HomePage() {
                     fallbackCurrency={preferredCurrency}
                   />
                 </div>
-                {(overview?.yearGroupSharesByCurrency ?? []).length > 0 ? (
-                  <p className="mt-1 text-[11px] text-[#A3F738]">
-                    Incl. group:{' '}
-                    {(overview?.yearGroupSharesByCurrency ?? [])
-                      .map((item) => formatCurrency(item.amountMinor, item.currency))
-                      .join(' • ')}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    {overview?.periodComparison?.[0]?.label ?? 'Current period'}
-                  </p>
-                )}
+                <p className="mt-1 text-[11px] text-slate-300 tabular-nums">
+                  Personal:{' '}
+                  <span className="font-medium text-white">
+                    {formatCurrencyList(overview?.yearExpensesByCurrency ?? [], preferredCurrency)}
+                  </span>{' '}
+                  • Group:{' '}
+                  <span className="font-medium text-[#A3F738]">
+                    {formatCurrencyList(
+                      overview?.yearGroupSharesByCurrency ?? [],
+                      preferredCurrency
+                    )}
+                  </span>
+                </p>
               </div>
             </div>
 
