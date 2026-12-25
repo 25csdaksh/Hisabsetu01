@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import type { CurrencyCode, OcrLanguage, PaymentMethod } from '@hisabsetu/constants';
 import type { ReceiptScanDTO } from '@hisabsetu/shared';
+import { logger } from '../config/logger.js';
 import { AttachmentModel, ReceiptScanModel, type IReceiptScan } from '../models/index.js';
 import { BadRequestError, ConflictError, NotFoundError } from '../utils/errors.js';
 import { validateUploadedFile } from '../utils/fileSecurity.js';
@@ -181,8 +182,19 @@ export const receiptService = {
 
       return toReceiptDTO(scan);
     } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'OCR processing failed';
+      logger.error(
+        {
+          receiptId: scan._id.toString(),
+          language,
+          mimeType: scan.originalFileMetadata.mimeType,
+          sizeBytes: scan.originalFileMetadata.sizeBytes,
+          errorMessage,
+        },
+        'Receipt OCR processing failed'
+      );
       scan.status = 'failed';
-      scan.processingError = err instanceof Error ? err.message : 'OCR processing failed';
+      scan.processingError = errorMessage;
       await scan.save();
 
       void notificationService

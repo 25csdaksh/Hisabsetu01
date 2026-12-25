@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, RefreshCw, RotateCw, Trash2, Upload } from 'lucide-react';
 import { fromMinorUnits, toMinorUnits } from '@hisabsetu/calculations';
@@ -32,6 +32,35 @@ type ScanPhase =
   | 'INVALID_FILE';
 
 const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.pdf'];
+const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
+
+export function isPreviewableFile(file: File): boolean {
+  const mime = file.type.toLowerCase();
+  const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+  return mime.startsWith('image/') || mime === 'application/pdf' || ALLOWED_EXTENSIONS.includes(ext);
+}
+
+export function resolveReceiptPreviewSrc(
+  localPreviewUrl: string | null,
+  attachmentUrl?: string | null,
+  apiOriginBase = ''
+): string | null {
+  if (localPreviewUrl) return localPreviewUrl;
+  if (attachmentUrl) return `${apiOriginBase}${attachmentUrl}`;
+  return null;
+}
+
+function isPdfAttachment(file: File | null, receipt: ReceiptScanDTO | null): boolean {
+  if (receipt?.mimeType) return receipt.mimeType === 'application/pdf';
+  if (!file) return false;
+  return file.type.toLowerCase() === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+}
+
+function isImageFile(file: File): boolean {
+  const mime = file.type.toLowerCase();
+  const ext = file.name.slice(file.name.lastIndexOf('.')).toLowerCase();
+  return mime.startsWith('image/') || IMAGE_EXTENSIONS.includes(ext);
+}
 
 function validateLocalFile(file: File): string | null {
   if (file.size === 0) return 'Selected file is empty.';
@@ -57,6 +86,9 @@ export function ReceiptScannerPage() {
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
+  const localPreviewUrlRef = useRef<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [previewRetryKey, setPreviewRetryKey] = useState(0);
   const [activeReceipt, setActiveReceipt] = useState<ReceiptScanDTO | null>(null);
   const [rotationDeg, setRotationDeg] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -65,17 +97,29 @@ export function ReceiptScannerPage() {
   // Editable review state
   const [title, setTitle] = useState('');
   const [amountMajor, setAmountMajor] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState('');
   const [walletId, setWalletId] = useState('');
   const [category, setCategory] = useState<string>(DEFAULT_EXPENSE_CATEGORIES[0].name);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
   const [notes, setNotes] = useState('');
 
+  const replaceLocalPreview = (nextUrl: string | null) => {
+    if (localPreviewUrlRef.current && localPreviewUrlRef.current !== nextUrl) {
+      URL.revokeObjectURL(localPreviewUrlRef.current);
+    }
+    localPreviewUrlRef.current = nextUrl;
+    setLocalPreviewUrl(nextUrl);
+    setPreviewError(null);
+  };
+
   useEffect(() => {
     return () => {
-      if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+      if (localPreviewUrlRef.current) {
+        URL.revokeObjectURL(localPreviewUrlRef.current);
+        localPreviewUrlRef.current = null;
+      }
     };
-  }, [localPreviewUrl]);
+  }, []);
 
   const walletsQuery = useQuery({
     queryKey: ['wallets', { includeArchived: false }],
@@ -92,11 +136,11 @@ export function ReceiptScannerPage() {
     const activeWallets = (walletsQuery.data?.wallets ?? []).filter((w) => !w.isArchived);
     const defWallet = activeWallets.find((w) => w.isDefault) ?? activeWallets[0];
 
-    setTitle(ext?.merchantName ?? r.originalFileName.replace(/\.[^.]+$/, ''));
+    setTitle(ext?.merchantName ?? '');
     setAmountMajor(
       ext?.totalAmountMinor ? String(fromMinorUnits(ext.totalAmountMinor, ext.currency)) : ''
     );
-    setDate(ext?.date ?? new Date().toISOString().slice(0, 10));
+    setDate(ext?.date ?? '');
     setWalletId(defWallet?.id ?? '');
     setCategory(ext?.suggestedCategory ?? DEFAULT_EXPENSE_CATEGORIES[0].name);
     setPaymentMethod(ext?.paymentMethod ?? 'upi');
@@ -104,20 +148,21 @@ export function ReceiptScannerPage() {
   };
 
   const handleFileSelected = (file: File) => {
-    if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
     setSelectedFile(file);
-    setLocalPreviewUrl(file.type.startsWith('image/') ? URL.createObjectURL(file) : null);
     setErrorMsg(null);
     setSuccessMsg(null);
     setRotationDeg(0);
+    setActiveReceipt(null);
 
     const validationErr = validateLocalFile(file);
     if (validationErr) {
+      replaceLocalPreview(null);
       setPhase('INVALID_FILE');
       setErrorMsg(validationErr);
       return;
     }
 
+    replaceLocalPreview(isPreviewableFile(file) ? URL.createObjectURL(file) : null);
     uploadAndProcessMutation.mutate(file);
   };
 
@@ -207,20 +252,28 @@ export function ReceiptScannerPage() {
   };
 
   const resetScanner = () => {
-    if (localPreviewUrl) URL.revokeObjectURL(localPreviewUrl);
+    replaceLocalPreview(null);
     setSelectedFile(null);
-    setLocalPreviewUrl(null);
     setActiveReceipt(null);
     setErrorMsg(null);
     setSuccessMsg(null);
     setUploadProgress(0);
+    setRotationDeg(0);
+    setTitle('');
+    setAmountMajor('');
+    setDate('');
+    setNotes('');
     setPhase('IDLE');
   };
 
   const wallets = (walletsQuery.data?.wallets ?? []).filter((w) => !w.isArchived);
-  const previewSrc = activeReceipt?.attachmentUrl
-    ? `${getApiOriginBase()}${activeReceipt.attachmentUrl}`
-    : localPreviewUrl;
+  const previewSrc = resolveReceiptPreviewSrc(
+    localPreviewUrl,
+    activeReceipt?.attachmentUrl,
+    getApiOriginBase()
+  );
+  const isPdf = isPdfAttachment(selectedFile, activeReceipt);
+  const isImagePreview = selectedFile ? isImageFile(selectedFile) : !isPdf;
 
   return (
     <div className="space-y-6">
@@ -358,30 +411,62 @@ export function ReceiptScannerPage() {
               </button>
             </div>
             <div className="mt-4 flex min-h-64 items-center justify-center overflow-hidden rounded-xl bg-background p-4">
-              {activeReceipt?.mimeType === 'application/pdf' ||
-              selectedFile?.type === 'application/pdf' ? (
-                activeReceipt ? (
-                  <a
-                    href={`${getApiOriginBase()}${activeReceipt.attachmentUrl}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-sm font-semibold text-primary underline"
+              {isPdf ? (
+                <div className="w-full space-y-3 text-center">
+                  {previewSrc ? (
+                    <iframe
+                      src={previewSrc}
+                      title="PDF receipt preview"
+                      className="h-80 w-full rounded-lg border border-border bg-white"
+                    />
+                  ) : (
+                    <p className="text-sm text-ink-muted">
+                      PDF selected: {selectedFile?.name ?? activeReceipt?.originalFileName}
+                    </p>
+                  )}
+                  {activeReceipt?.attachmentUrl && (
+                    <a
+                      href={`${getApiOriginBase()}${activeReceipt.attachmentUrl}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block text-sm font-semibold text-primary underline"
+                    >
+                      Open Uploaded PDF ({activeReceipt.originalFileName})
+                    </a>
+                  )}
+                </div>
+              ) : previewError ? (
+                <div className="space-y-2 text-center">
+                  <p className="text-sm font-medium text-red-700">{previewError}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPreviewError(null);
+                      setPreviewRetryKey((k) => k + 1);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface-muted"
                   >
-                    Open Uploaded PDF ({activeReceipt.originalFileName})
-                  </a>
-                ) : (
-                  <p className="text-sm text-ink-muted">
-                    PDF selected: {selectedFile?.name}
-                  </p>
-                )
-              ) : previewSrc ? (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Retry Preview
+                  </button>
+                </div>
+              ) : previewSrc && isImagePreview ? (
                 <img
+                  key={`${previewSrc}-${previewRetryKey}`}
                   src={previewSrc}
                   alt="Receipt preview"
-                  className="max-h-96 object-contain transition-transform"
+                  onLoad={() => setPreviewError(null)}
+                  onError={() =>
+                    setPreviewError(
+                      'Unable to render receipt preview. You can retry or continue entering details manually.'
+                    )
+                  }
+                  className="max-h-80 max-w-full object-contain transition-transform duration-200"
                   style={{ transform: `rotate(${rotationDeg}deg)` }}
                 />
-              ) : null}
+              ) : (
+                <p className="text-sm text-ink-muted">No preview available for this receipt.</p>
+              )}
             </div>
           </div>
 
@@ -392,7 +477,13 @@ export function ReceiptScannerPage() {
                   Review & Confirm Expense
                 </h2>
                 {activeReceipt.extractedData && (
-                  <span className="rounded-full bg-primary-light px-2.5 py-0.5 text-xs font-semibold text-primary">
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      activeReceipt.extractedData.confidence >= 75
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-amber-50 text-amber-800'
+                    }`}
+                  >
                     OCR Confidence: {activeReceipt.extractedData.confidence}%
                   </span>
                 )}
@@ -406,10 +497,46 @@ export function ReceiptScannerPage() {
               ) : (
                 activeReceipt.extractedData?.requiresManualVerification && (
                   <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                    Please verify the extracted fields below before confirming.
+                    Some fields have low confidence or could not be detected. Highlighted fields
+                    require your verification before confirming.
                   </div>
                 )
               )}
+
+              {activeReceipt.extractedData &&
+                (activeReceipt.extractedData.subtotalMinor ||
+                  activeReceipt.extractedData.taxAmountMinor ||
+                  activeReceipt.extractedData.discountMinor) && (
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs text-ink-muted">
+                    {activeReceipt.extractedData.subtotalMinor && (
+                      <span className="rounded-lg bg-surface-muted px-2.5 py-1">
+                        Subtotal:{' '}
+                        {fromMinorUnits(
+                          activeReceipt.extractedData.subtotalMinor,
+                          activeReceipt.extractedData.currency
+                        )}
+                      </span>
+                    )}
+                    {activeReceipt.extractedData.taxAmountMinor && (
+                      <span className="rounded-lg bg-surface-muted px-2.5 py-1">
+                        Tax/GST:{' '}
+                        {fromMinorUnits(
+                          activeReceipt.extractedData.taxAmountMinor,
+                          activeReceipt.extractedData.currency
+                        )}
+                      </span>
+                    )}
+                    {activeReceipt.extractedData.discountMinor && (
+                      <span className="rounded-lg bg-surface-muted px-2.5 py-1">
+                        Discount:{' '}
+                        {fromMinorUnits(
+                          activeReceipt.extractedData.discountMinor,
+                          activeReceipt.extractedData.currency
+                        )}
+                      </span>
+                    )}
+                  </div>
+                )}
 
               <form
                 onSubmit={(e) => {
@@ -420,36 +547,59 @@ export function ReceiptScannerPage() {
                 className="mt-4 space-y-3"
               >
                 <div>
-                  <label className="block text-xs font-medium text-ink">Merchant / Title</label>
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-medium text-ink">Merchant / Title</label>
+                    {!title.trim() && (
+                      <span className="text-[11px] font-medium text-amber-700">Verify</span>
+                    )}
+                  </div>
                   <input
                     type="text"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm"
+                    placeholder="Enter shop or merchant name"
+                    className={`mt-1 w-full rounded-xl border px-3 py-2 text-sm ${
+                      !title.trim() ? 'border-amber-400 bg-amber-50/30' : 'border-border'
+                    }`}
                     required
                   />
                 </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs font-medium text-ink">Amount</label>
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-medium text-ink">Amount</label>
+                      {!amountMajor && (
+                        <span className="text-[11px] font-medium text-amber-700">Verify</span>
+                      )}
+                    </div>
                     <input
                       type="number"
                       step="0.01"
                       min="0.01"
                       value={amountMajor}
                       onChange={(e) => setAmountMajor(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm"
+                      placeholder="0.00"
+                      className={`mt-1 w-full rounded-xl border px-3 py-2 text-sm ${
+                        !amountMajor ? 'border-amber-400 bg-amber-50/30' : 'border-border'
+                      }`}
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-ink">Date</label>
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-medium text-ink">Date</label>
+                      {!date && (
+                        <span className="text-[11px] font-medium text-amber-700">Verify</span>
+                      )}
+                    </div>
                     <input
                       type="date"
                       value={date}
                       onChange={(e) => setDate(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-border px-3 py-2 text-sm"
+                      className={`mt-1 w-full rounded-xl border px-3 py-2 text-sm ${
+                        !date ? 'border-amber-400 bg-amber-50/30' : 'border-border'
+                      }`}
                       required
                     />
                   </div>
@@ -559,9 +709,12 @@ export function ReceiptScannerPage() {
                     <button
                       type="button"
                       onClick={() => {
+                        replaceLocalPreview(null);
+                        setSelectedFile(null);
+                        setRotationDeg(0);
                         setActiveReceipt(r);
                         populateReviewForm(r);
-                        setPhase('REVIEW');
+                        setPhase(r.status === 'failed' ? 'OCR_FAILED' : 'REVIEW');
                       }}
                       className="rounded-lg border border-primary/30 px-2.5 py-1 text-xs font-semibold text-primary"
                     >

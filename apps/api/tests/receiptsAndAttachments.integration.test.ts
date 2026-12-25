@@ -305,20 +305,46 @@ describe('Phase 6 Receipt Scanner & Attachments Integration Tests', () => {
       .attach('file', webpBuf, { filename: 'bill.webp', contentType: 'image/webp' });
     expect(webpUp.status).toBe(201);
 
+    // Signed attachment download must allow cross-origin <img> rendering (Vercel -> Render)
+    const signedRes = await request(app).get(webpUp.body.data.receipt.attachmentUrl as string);
+    expect(signedRes.status).toBe(200);
+    expect(signedRes.headers['cross-origin-resource-policy']).toBe('cross-origin');
+
     // Failed OCR does NOT create any expense
-    vi.spyOn(ocrService, 'extractText').mockRejectedValueOnce(new Error('OCR engine failure'));
+    vi.spyOn(ocrService, 'extractText').mockRejectedValueOnce(new Error('OCR language pack (guj) failed to load'));
     const failProc = await request(app)
       .post(`/api/v1/receipts/${webpUp.body.data.receipt.id}/process`)
       .set('Authorization', `Bearer ${u1.token}`)
       .send({ language: 'guj' });
     expect(failProc.status).toBe(200);
     expect(failProc.body.data.receipt.status).toBe('failed');
+    expect(failProc.body.data.receipt.processingError).toContain('guj');
     expect(failProc.body.data.receipt.linkedExpenseId).toBeUndefined();
 
     const expList = await request(app)
       .get('/api/v1/expenses')
       .set('Authorization', `Bearer ${u1.token}`);
     expect(expList.body.data.items).toHaveLength(0);
+
+    // User can still manually confirm receipt after OCR failure
+    const walletRes = await request(app)
+      .post('/api/v1/wallets')
+      .set('Authorization', `Bearer ${u1.token}`)
+      .send({ name: 'Cash', type: 'cash', currency: 'INR', openingBalanceMinor: 50000 });
+    const manualConfirm = await request(app)
+      .post(`/api/v1/receipts/${webpUp.body.data.receipt.id}/confirm`)
+      .set('Authorization', `Bearer ${u1.token}`)
+      .send({
+        walletId: walletRes.body.data.wallet.id,
+        title: 'Manual Store Entry',
+        amountMinor: 15000,
+        category: 'Groceries',
+        transactionDate: '2026-12-25',
+        paymentMethod: 'cash',
+      });
+    expect(manualConfirm.status).toBe(201);
+    expect(manualConfirm.body.data.receipt.status).toBe('confirmed');
+    expect(manualConfirm.body.data.receipt.linkedExpenseId).toBeTruthy();
 
     // Indian currency & named month parsing
     const indianParsed = parseReceiptText(
