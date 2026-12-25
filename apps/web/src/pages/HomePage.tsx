@@ -238,7 +238,7 @@ export function HomePage() {
                 </div>
                 <p className="mt-1 text-[11px] text-slate-300 tabular-nums">
                   Personal:{' '}
-                  <span className="font-medium text-white">
+                  <span className="font-medium text-sky-400">
                     {formatCurrencyList(overview?.todayExpensesByCurrency ?? [], preferredCurrency)}
                   </span>{' '}
                   • Group:{' '}
@@ -263,7 +263,7 @@ export function HomePage() {
                 </div>
                 <p className="mt-1 text-[11px] text-slate-300 tabular-nums">
                   Personal:{' '}
-                  <span className="font-medium text-white">
+                  <span className="font-medium text-sky-400">
                     {formatCurrencyList(overview?.monthExpensesByCurrency ?? [], preferredCurrency)}
                   </span>{' '}
                   • Group:{' '}
@@ -288,7 +288,7 @@ export function HomePage() {
                 </div>
                 <p className="mt-1 text-[11px] text-slate-300 tabular-nums">
                   Personal:{' '}
-                  <span className="font-medium text-white">
+                  <span className="font-medium text-sky-400">
                     {formatCurrencyList(overview?.yearExpensesByCurrency ?? [], preferredCurrency)}
                   </span>{' '}
                   • Group:{' '}
