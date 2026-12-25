@@ -79,6 +79,25 @@ export const dashboardApi = {
     );
   },
 
+  getGroupActivity() {
+    return apiRequest<{
+      items: Array<{
+        id: string;
+        kind: 'group_expense_share' | 'group_settlement';
+        groupId: string;
+        groupName: string;
+        title: string;
+        category: string;
+        amountMinor: number;
+        totalGroupAmountMinor?: number;
+        currency: 'INR' | 'USD' | 'EUR' | 'GBP' | 'AED';
+        paymentMethod?: 'manual' | 'upi';
+        date: string;
+        notes?: string;
+      }>;
+    }>('/dashboard/group-activity');
+  },
+
   getReport(params: Record<string, string | number | undefined>) {
     return apiRequest<FinancialReportDTO>(`/reports${toQs(params)}`);
   },

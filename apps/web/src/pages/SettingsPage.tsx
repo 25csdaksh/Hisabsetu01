@@ -745,7 +745,7 @@ export function SettingsPage() {
                 {tSettings(user?.language, 'dataSection')}
               </h2>
               <p className="text-xs text-ink-muted">
-                Export CSV/JSON/ZIP, create encrypted backups, and restore safely.
+                Export PDF/JSON/ZIP, create encrypted backups, and restore safely.
               </p>
             </div>
           </div>

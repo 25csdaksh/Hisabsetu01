@@ -52,7 +52,7 @@ const FEATURES = [
     icon: Database,
     title: 'Data Export & Encrypted Backup',
     description:
-      'Export your records as CSV, JSON, or ZIP, create AES-256-GCM encrypted backups, and restore safely without duplicate entries.',
+      'Export your records as PDF, JSON, or ZIP, create AES-256-GCM encrypted backups, and restore safely without duplicate entries.',
   },
 ];
 

@@ -1,4 +1,4 @@
-﻿import { useState, type ChangeEvent } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   CheckCircle2,
@@ -26,7 +26,7 @@ function formatBytes(bytes?: number): string {
 export function DataManagementPage() {
   const queryClient = useQueryClient();
   const [exportType, setExportType] = useState<ExportType>('all');
-  const [format, setFormat] = useState<ExportFormat>('csv');
+  const [format, setFormat] = useState<ExportFormat>('pdf');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -218,7 +218,7 @@ export function DataManagementPage() {
               onChange={(e) => setFormat(e.target.value as ExportFormat)}
               className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-ink"
             >
-              {EXPORT_FORMATS.map((f) => (
+              {EXPORT_FORMATS.filter((f) => f !== 'csv').map((f) => (
                 <option key={f} value={f}>
                   {f.toUpperCase()}
                 </option>

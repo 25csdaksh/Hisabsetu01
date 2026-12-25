@@ -17,6 +17,8 @@ import {
   ExpenseModel,
   GroupExpenseModel,
   GroupModel,
+  GroupSettlementModel,
+  UserModel,
   UserProfileModel,
   WalletModel,
 } from '../models/index.js';
@@ -780,5 +782,89 @@ export const dashboardService = {
   ) {
     const all = await this.getCategoryBreakdown(userId, query, now);
     return all.slice(0, query.limit ?? 5);
+  },
+
+  async getGroupActivityForUser(userId: string, limit = 50) {
+    const userObjectId = new mongoose.Types.ObjectId(userId);
+    const [groupExpenses, settlements] = await Promise.all([
+      GroupExpenseModel.find({
+        isDeleted: false,
+        status: 'active',
+        'splits.userId': userObjectId,
+      })
+        .sort({ expenseDate: -1, createdAt: -1 })
+        .limit(limit)
+        .lean(),
+      GroupSettlementModel.find({
+        fromUserId: userObjectId,
+        status: 'completed',
+      })
+        .sort({ settledAt: -1, createdAt: -1 })
+        .limit(limit)
+        .lean(),
+    ]);
+
+    const groupIds = Array.from(
+      new Set([
+        ...groupExpenses.map((e) => e.groupId.toString()),
+        ...settlements.map((s) => s.groupId.toString()),
+      ])
+    );
+    const toUserIds = Array.from(new Set(settlements.map((s) => s.toUserId.toString())));
+
+    const [groups, recipients] = await Promise.all([
+      groupIds.length > 0
+        ? GroupModel.find({ _id: { $in: groupIds } })
+            .select('_id name')
+            .lean()
+        : [],
+      toUserIds.length > 0
+        ? UserModel.find({ _id: { $in: toUserIds } })
+            .select('_id fullName')
+            .lean()
+        : [],
+    ]);
+
+    const groupNameMap = new Map(groups.map((g) => [g._id.toString(), g.name]));
+    const recipientNameMap = new Map(recipients.map((u) => [u._id.toString(), u.fullName]));
+
+    const shares = groupExpenses
+      .map((e) => {
+        const mySplit = e.splits.find((s) => s.userId.toString() === userId);
+        if (!mySplit || mySplit.shareMinor <= 0) return null;
+        return {
+          id: e._id.toString(),
+          kind: 'group_expense_share' as const,
+          groupId: e.groupId.toString(),
+          groupName: groupNameMap.get(e.groupId.toString()) ?? 'Group',
+          title: e.title,
+          category: e.category,
+          amountMinor: mySplit.shareMinor,
+          totalGroupAmountMinor: e.totalAmountMinor,
+          currency: e.currency,
+          date: e.expenseDate.toISOString(),
+          notes: e.notes,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+
+    const paidSettlements = settlements.map((s) => ({
+      id: s._id.toString(),
+      kind: 'group_settlement' as const,
+      groupId: s.groupId.toString(),
+      groupName: groupNameMap.get(s.groupId.toString()) ?? 'Group',
+      title: `Settled with ${recipientNameMap.get(s.toUserId.toString()) ?? 'Member'}`,
+      category: 'Settlement',
+      amountMinor: s.amountMinor,
+      totalGroupAmountMinor: undefined,
+      currency: s.currency,
+      paymentMethod: s.paymentMethod ?? 'manual',
+      date: s.settledAt.toISOString(),
+      notes: s.notes,
+    }));
+
+    return [...shares, ...paidSettlements]
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, limit);
   },
 };

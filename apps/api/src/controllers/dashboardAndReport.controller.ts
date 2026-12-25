@@ -68,6 +68,11 @@ export const dashboardController = {
     const items = await dashboardService.getTopCategories(getUserId(req), q);
     res.status(200).json({ success: true, data: { items } });
   },
+
+  async groupActivity(req: Request, res: Response) {
+    const items = await dashboardService.getGroupActivityForUser(getUserId(req), 50);
+    res.status(200).json({ success: true, data: { items } });
+  },
 };
 
 export const reportController = {

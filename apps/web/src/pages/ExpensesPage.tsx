@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Edit2, Eye, Plus, Search, Trash2 } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { formatCurrency } from '@hisabsetu/calculations';
 import {
   DEFAULT_EXPENSE_CATEGORIES,
@@ -12,6 +12,7 @@ import {
 import type { ExpenseDTO } from '@hisabsetu/shared';
 import { ExpenseDetailsModal } from '@/components/finance/ExpenseDetailsModal';
 import { ExpenseFormModal } from '@/components/finance/ExpenseFormModal';
+import { dashboardApi } from '@/services/dashboardApi';
 import { financeApi } from '@/services/financeApi';
 
 export function ExpensesPage() {
@@ -41,6 +42,11 @@ export function ExpensesPage() {
   const walletsQuery = useQuery({
     queryKey: ['wallets', { includeArchived: false }],
     queryFn: () => financeApi.listWallets({ includeArchived: false }),
+  });
+
+  const groupActivityQuery = useQuery({
+    queryKey: ['dashboard', 'group-activity'],
+    queryFn: () => dashboardApi.getGroupActivity(),
   });
 
   const expensesQuery = useQuery({
@@ -329,6 +335,86 @@ export function ExpensesPage() {
                 Next
               </button>
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* Group Expenses & Settlements */}
+      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-4">
+          <div>
+            <h2 className="font-heading text-lg font-bold text-ink">
+              Group Expenses &amp; Settlements
+            </h2>
+            <p className="text-xs text-ink-muted">
+              Your shared group expense shares and completed settlements you paid (shown separately
+              from personal wallet expenses).
+            </p>
+          </div>
+          <Link to="/groups" className="text-xs font-semibold text-primary hover:underline">
+            View Groups →
+          </Link>
+        </div>
+
+        {groupActivityQuery.isLoading ? (
+          <div className="space-y-2 p-5">
+            {[1, 2].map((i) => (
+              <div key={i} className="h-12 animate-pulse rounded-xl bg-surface-muted" />
+            ))}
+          </div>
+        ) : (groupActivityQuery.data?.items ?? []).length === 0 ? (
+          <p className="p-6 text-center text-sm text-ink-muted">
+            No group expense shares or settlements yet.
+          </p>
+        ) : (
+          <div className="divide-y divide-border/60">
+            {(groupActivityQuery.data?.items ?? []).map((item) => {
+              const isShare = item.kind === 'group_expense_share';
+              const targetUrl = isShare
+                ? `/groups/${item.groupId}/expenses`
+                : `/groups/${item.groupId}`;
+              return (
+                <Link
+                  key={`${item.kind}_${item.id}`}
+                  to={targetUrl}
+                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-surface-muted/60"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="truncate text-sm font-semibold text-ink">{item.title}</p>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          isShare
+                            ? 'bg-primary-light text-primary'
+                            : 'bg-success/15 text-success'
+                        }`}
+                      >
+                        {isShare ? 'Group Share' : 'Settlement Paid'}
+                      </span>
+                      {!isShare && item.paymentMethod === 'upi' && (
+                        <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-ink-muted">
+                          UPI
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      {item.groupName} • {item.category} •{' '}
+                      {new Date(item.date).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="font-heading text-sm font-bold text-ink tabular-nums">
+                      {formatCurrency(item.amountMinor, item.currency)}
+                    </p>
+                    {isShare && item.totalGroupAmountMinor && (
+                      <p className="text-[10px] text-ink-muted tabular-nums">
+                        of {formatCurrency(item.totalGroupAmountMinor, item.currency)}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>

@@ -153,7 +153,7 @@ export const GROUP_CATEGORY_LABELS: Record<GroupCategory, string> = {
   other: 'Other',
 };
 
-export const EXPORT_FORMATS = ['csv', 'json', 'zip'] as const;
+export const EXPORT_FORMATS = ['csv', 'pdf', 'json', 'zip'] as const;
 export type ExportFormat = (typeof EXPORT_FORMATS)[number];
 
 export const EXPORT_TYPES = [

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
   Bell,
-  Database,
+  Download,
   Home,
   LogOut,
   Menu,
@@ -41,7 +41,7 @@ const primaryTabs = [
 const allNavItems = [
   ...primaryTabs,
   { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
-  { to: '/settings/data-management', label: 'Data & Backup', icon: Database, end: false },
+  { to: '/settings/data-management', label: 'Export & Backup', icon: Download, end: false },
   { to: '/settings', label: 'Settings', icon: Settings, end: true },
 ];
 
@@ -209,11 +209,12 @@ export function AppLayout() {
 
             <Link
               to="/settings/data-management"
-              aria-label="Data & Backup"
-              title="Data & Backup"
-              className="hidden h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 sm:flex"
+              aria-label="Export & Backup"
+              title="Export & Backup (PDF, JSON, ZIP)"
+              className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
             >
-              <Database className="h-4 w-4" />
+              <Download className="h-3.5 w-3.5" />
+              <span className="hidden xl:inline">Backup</span>
             </Link>
 
             <Link

@@ -1,5 +1,6 @@
 import JSZip from 'jszip';
 import mongoose from 'mongoose';
+import PDFDocument from 'pdfkit';
 import type { ExportFormat, ExportType } from '@hisabsetu/constants';
 import type { ExportJobDTO } from '@hisabsetu/shared';
 import { env } from '../config/env.js';
@@ -542,8 +543,138 @@ export async function renderExportZip(data: GatheredExportData): Promise<Buffer>
 
 function getMimeAndExtension(format: Format): { mimeType: string; extension: string } {
   if (format === 'csv') return { mimeType: 'text/csv; charset=utf-8', extension: 'csv' };
+  if (format === 'pdf') return { mimeType: 'application/pdf', extension: 'pdf' };
   if (format === 'zip') return { mimeType: 'application/zip', extension: 'zip' };
   return { mimeType: 'application/json; charset=utf-8', extension: 'json' };
+}
+
+function renderExportPdf(data: GatheredExportData, exportType: JobType): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ margin: 40, size: 'A4' });
+    const chunks: Buffer[] = [];
+    doc.on('data', (chunk: Buffer) => chunks.push(chunk));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+
+    // Header
+    doc.fontSize(20).fillColor('#11161A').text('HisabSetu — Financial Export Report');
+    doc.moveDown(0.3);
+    doc
+      .fontSize(9)
+      .fillColor('#4B5563')
+      .text(
+        `Export Type: ${exportType.toUpperCase()}  |  Generated: ${new Date(data.metadata.exportedAt).toLocaleString()}  |  Timezone: ${data.metadata.timezone}  |  Currency: ${data.metadata.preferredCurrency}`
+      );
+    doc.moveDown(0.8);
+    doc.moveTo(40, doc.y).lineTo(555, doc.y).strokeColor('#E5E7EB').stroke();
+    doc.moveDown(0.8);
+
+    const writeSection = (title: string, rows: Record<string, unknown>[], columns: Array<{ key: string; label: string }>) => {
+      if (rows.length === 0) return;
+      if (doc.y > 700) doc.addPage();
+      doc.fontSize(13).fillColor('#11161A').text(`${title} (${rows.length})`);
+      doc.moveDown(0.4);
+      for (const row of rows.slice(0, 500)) {
+        if (doc.y > 750) doc.addPage();
+        const line = columns
+          .map((col) => {
+            const raw = row[col.key];
+            if (raw === null || raw === undefined || raw === '') return null;
+            const val = raw instanceof Date ? raw.toISOString().slice(0, 10) : Array.isArray(raw) ? raw.join(', ') : String(raw);
+            return `${col.label}: ${val}`;
+          })
+          .filter(Boolean)
+          .join('  •  ');
+        doc.fontSize(8.5).fillColor('#1F2937').text(line || '—', { lineGap: 2 });
+        doc.moveDown(0.15);
+      }
+      doc.moveDown(0.7);
+    };
+
+    if (exportType === 'all' || exportType === 'expenses') {
+      writeSection('Personal Expenses', data.expenses, [
+        { key: 'transactionDate', label: 'Date' },
+        { key: 'title', label: 'Title' },
+        { key: 'category', label: 'Category' },
+        { key: 'amount', label: 'Amount' },
+        { key: 'currency', label: 'Currency' },
+        { key: 'paymentMethod', label: 'Method' },
+        { key: 'walletName', label: 'Wallet' },
+        { key: 'description', label: 'Summary' },
+        { key: 'notes', label: 'Notes' },
+        { key: 'tags', label: 'Tags' },
+      ]);
+    }
+
+    if (exportType === 'all' || exportType === 'wallets') {
+      writeSection('Wallets', data.wallets, [
+        { key: 'name', label: 'Wallet' },
+        { key: 'type', label: 'Type' },
+        { key: 'currency', label: 'Currency' },
+        { key: 'currentBalance', label: 'Balance' },
+      ]);
+      writeSection('Wallet Transfers', data.transfers, [
+        { key: 'transferDate', label: 'Date' },
+        { key: 'fromWalletName', label: 'From' },
+        { key: 'toWalletName', label: 'To' },
+        { key: 'amount', label: 'Amount' },
+        { key: 'currency', label: 'Currency' },
+      ]);
+    }
+
+    if (exportType === 'all' || exportType === 'groups') {
+      writeSection('Groups', data.groups, [
+        { key: 'name', label: 'Group' },
+        { key: 'category', label: 'Category' },
+        { key: 'currency', label: 'Currency' },
+        { key: 'status', label: 'Status' },
+      ]);
+      writeSection('Group Expenses', data.groupExpenses, [
+        { key: 'expenseDate', label: 'Date' },
+        { key: 'title', label: 'Title' },
+        { key: 'totalAmount', label: 'Total' },
+        { key: 'currency', label: 'Currency' },
+        { key: 'splitMethod', label: 'Split' },
+      ]);
+    }
+
+    if (exportType === 'all' || exportType === 'settlements') {
+      writeSection('Group Settlements', data.settlements, [
+        { key: 'settledAt', label: 'Date' },
+        { key: 'amount', label: 'Amount' },
+        { key: 'currency', label: 'Currency' },
+        { key: 'status', label: 'Status' },
+        { key: 'notes', label: 'Notes' },
+      ]);
+    }
+
+    if (exportType === 'all' || exportType === 'receipts') {
+      writeSection('Receipts', data.receipts, [
+        { key: 'merchantName', label: 'Merchant' },
+        { key: 'ocrStatus', label: 'Status' },
+        { key: 'extractedDate', label: 'Date' },
+      ]);
+    }
+
+    if (exportType === 'all' || exportType === 'notifications') {
+      writeSection('Notifications', data.notifications, [
+        { key: 'createdAt', label: 'Date' },
+        { key: 'title', label: 'Title' },
+        { key: 'message', label: 'Message' },
+      ]);
+    }
+
+    if (
+      data.expenses.length === 0 &&
+      data.wallets.length === 0 &&
+      data.groups.length === 0 &&
+      data.settlements.length === 0
+    ) {
+      doc.fontSize(11).fillColor('#4B5563').text('No records found for the selected export filters.');
+    }
+
+    doc.end();
+  });
 }
 
 export async function processExportJobRecord(job: IExportJob): Promise<IExportJob> {
@@ -559,6 +690,8 @@ export async function processExportJobRecord(job: IExportJob): Promise<IExportJo
     let buffer: Buffer;
     if (job.format === 'csv') {
       buffer = renderExportCsv(data, job.exportType);
+    } else if (job.format === 'pdf') {
+      buffer = await renderExportPdf(data, job.exportType);
     } else if (job.format === 'zip') {
       buffer = await renderExportZip(data);
     } else {
