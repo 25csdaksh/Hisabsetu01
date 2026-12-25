@@ -1,4 +1,5 @@
 import type { ApiResponse } from '@hisabsetu/shared';
+import { isNativeMobilePlatform, nativeTokenStorage } from './nativeTokenStorage';
 
 const REQUEST_TIMEOUT_MS = 45_000;
 export const SESSION_RESTORE_TIMEOUT_MS = 10_000;
@@ -123,12 +124,27 @@ export async function refreshAccessToken(options?: {
 
   refreshPromise = (async (): Promise<RefreshResult> => {
     try {
+      const isNative = isNativeMobilePlatform();
+      const storedRefreshToken = isNative ? await nativeTokenStorage.getRefreshToken() : null;
+
+      if (isNative && !storedRefreshToken) {
+        setAccessToken(null);
+        logAuthClientDiag('refresh_request_completed', { outcome: 'unauthenticated', reason: 'no_native_token' });
+        return { status: 'unauthenticated' };
+      }
+
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (isNative) {
+        headers['x-client-type'] = 'mobile';
+      }
+
       const res = await fetchWithTimeout(
         `${API_BASE_URL}/auth/refresh`,
         {
           method: 'POST',
           credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
+          ...(isNative ? { body: JSON.stringify({ refreshToken: storedRefreshToken }) } : {}),
           signal: options?.signal,
         },
         options?.timeoutMs ?? SESSION_RESTORE_TIMEOUT_MS
@@ -138,6 +154,9 @@ export async function refreshAccessToken(options?: {
 
       if (res.status === 401 || res.status === 403) {
         setAccessToken(null);
+        if (isNative) {
+          await nativeTokenStorage.clearRefreshToken();
+        }
         logAuthClientDiag('refresh_request_completed', { status: res.status, outcome: 'unauthenticated', durationMs });
         return { status: 'unauthenticated' };
       }
@@ -152,15 +171,22 @@ export async function refreshAccessToken(options?: {
 
       const json = (await res.json().catch(() => null)) as ApiResponse<{
         accessToken: string;
+        refreshToken?: string;
       }> | null;
 
       if (res.ok && json?.success && json.data.accessToken) {
         setAccessToken(json.data.accessToken);
+        if (isNative && json.data.refreshToken) {
+          await nativeTokenStorage.setRefreshToken(json.data.refreshToken);
+        }
         logAuthClientDiag('refresh_request_completed', { status: res.status, outcome: 'ok', durationMs });
         return { status: 'ok', accessToken: json.data.accessToken };
       }
 
       setAccessToken(null);
+      if (isNative) {
+        await nativeTokenStorage.clearRefreshToken();
+      }
       logAuthClientDiag('refresh_request_completed', { status: res.status, outcome: 'unauthenticated', durationMs });
       return { status: 'unauthenticated' };
     } catch (err) {
@@ -190,6 +216,7 @@ export async function apiRequest<T>(
 
   const makeHeaders = (token: string | null): HeadersInit => ({
     'Content-Type': 'application/json',
+    ...(isNativeMobilePlatform() ? { 'x-client-type': 'mobile' } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(customHeaders ?? {}),
   });

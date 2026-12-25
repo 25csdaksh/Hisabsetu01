@@ -1,10 +1,12 @@
 import type { SessionDTO, UserDTO } from '@hisabsetu/shared';
 import { apiRequest, refreshAccessToken, type RefreshResult } from './apiClient';
+import { isNativeMobilePlatform, nativeTokenStorage } from './nativeTokenStorage';
 
 export interface LoginResponseData {
   user: UserDTO;
   accessToken: string;
   expiresIn: number;
+  refreshToken?: string;
 }
 
 export interface RegisterResponseData {
@@ -43,29 +45,48 @@ export const authApi = {
     });
   },
 
-  login(payload: { email: string; password: string; rememberDevice?: boolean }) {
-    return apiRequest<LoginResponseData>('/auth/login', {
+  async login(payload: { email: string; password: string; rememberDevice?: boolean }) {
+    const data = await apiRequest<LoginResponseData>('/auth/login', {
       method: 'POST',
       body: JSON.stringify(payload),
       skipAuthRefresh: true,
     });
+    if (isNativeMobilePlatform() && data.refreshToken) {
+      await nativeTokenStorage.setRefreshToken(data.refreshToken);
+    }
+    return data;
   },
 
   refresh(options?: { timeoutMs?: number; signal?: AbortSignal }): Promise<RefreshResult> {
     return refreshAccessToken(options);
   },
 
-  logout() {
-    return apiRequest<Record<string, never>>('/auth/logout', {
-      method: 'POST',
-      skipAuthRefresh: true,
-    });
+  async logout() {
+    const isNative = isNativeMobilePlatform();
+    const refreshToken = isNative ? await nativeTokenStorage.getRefreshToken() : null;
+    try {
+      return await apiRequest<Record<string, never>>('/auth/logout', {
+        method: 'POST',
+        ...(isNative && refreshToken ? { body: JSON.stringify({ refreshToken }) } : {}),
+        skipAuthRefresh: true,
+      });
+    } finally {
+      if (isNative) {
+        await nativeTokenStorage.clearRefreshToken();
+      }
+    }
   },
 
-  logoutAll() {
-    return apiRequest<{ revokedCount: number }>('/auth/logout-all', {
-      method: 'POST',
-    });
+  async logoutAll() {
+    try {
+      return await apiRequest<{ revokedCount: number }>('/auth/logout-all', {
+        method: 'POST',
+      });
+    } finally {
+      if (isNativeMobilePlatform()) {
+        await nativeTokenStorage.clearRefreshToken();
+      }
+    }
   },
 
   forgotPassword(payload: { email: string }) {

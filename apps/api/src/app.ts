@@ -39,6 +39,8 @@ export function createApp() {
     .map((o) => o.trim().replace(/\/+$/, ''))
     .filter((o) => o.length > 0 && o !== '*');
 
+  const capacitorOrigins = new Set(['https://localhost', 'capacitor://localhost']);
+
   const isDevLocalhostOrigin = (origin: string) =>
     env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
 
@@ -49,7 +51,11 @@ export function createApp() {
       origin(origin, callback) {
         if (!origin) return callback(null, true);
         const normalized = origin.replace(/\/+$/, '');
-        if (allowedOrigins.includes(normalized) || isDevLocalhostOrigin(normalized)) {
+        if (
+          allowedOrigins.includes(normalized) ||
+          capacitorOrigins.has(normalized) ||
+          isDevLocalhostOrigin(normalized)
+        ) {
           return callback(null, true);
         }
         return callback(null, false);

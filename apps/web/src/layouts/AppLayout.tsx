@@ -22,6 +22,7 @@ import { HisabSetuLogo } from '@/components/brand/HisabSetuLogo';
 import { useAuth } from '@/context/AuthContext';
 import { notificationApi } from '@/services/notificationApi';
 import { settingsApi } from '@/services/settingsApi';
+import { registerOverlayBackHandler } from '@/utils/backButtonHandler';
 import {
   applyThemePreference,
   getStoredThemePreference,
@@ -93,6 +94,11 @@ export function AppLayout() {
   useEffect(() => {
     return subscribeSystemTheme(() => setActiveTheme('system'));
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    return registerOverlayBackHandler(() => setMobileMenuOpen(false));
+  }, [mobileMenuOpen]);
 
   const unreadQuery = useQuery({
     queryKey: ['notifications', 'unread-count'],

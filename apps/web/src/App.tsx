@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthLoadingScreen, ProtectedRoute, PublicOnlyRoute, RootEntryGate } from '@/components/auth/RouteGuards';
 import { AuthProvider } from '@/context/AuthContext';
+import { OfflineBanner } from '@/components/ui/OfflineBanner';
+import { useAndroidBackButton } from '@/hooks/useAndroidBackButton';
 import { AppLayout } from '@/layouts/AppLayout';
 
 const LandingPage = lazy(() =>
@@ -82,11 +84,17 @@ const queryClient = new QueryClient({
   },
 });
 
+function NativeShellHooks() {
+  useAndroidBackButton();
+  return <OfflineBanner />;
+}
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <BrowserRouter>
+          <NativeShellHooks />
           <Suspense fallback={<AuthLoadingScreen />}>
             <Routes>
               <Route element={<PublicOnlyRoute />}>

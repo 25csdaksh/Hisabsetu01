@@ -17,6 +17,7 @@ import {
   setOnUnauthorized,
 } from '@/services/apiClient';
 import { authApi } from '@/services/authApi';
+import { nativeTokenStorage } from '@/services/nativeTokenStorage';
 import { applyThemePreference } from '@/utils/theme';
 
 export type AuthStatus =
@@ -59,6 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearAuth = useCallback(() => {
     attemptIdRef.current += 1;
     setAccessToken(null);
+    void nativeTokenStorage.clearRefreshToken();
     queryClient.clear();
     if (!isMountedRef.current) return;
     setUser(null);
