@@ -1,4 +1,5 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,6 +8,7 @@ const mockTerminate = vi.fn();
 const mockCreateWorker = vi.fn();
 
 vi.mock('tesseract.js', () => ({
+  PSM: { AUTO: '3' },
   createWorker: (...args: unknown[]) => mockCreateWorker(...args),
 }));
 
@@ -256,13 +258,43 @@ describe('Auth Cache Security & OCR Worker Concurrency Audit', () => {
     let activeRecognitions = 0;
     let maxConcurrent = 0;
 
+    const makePng = (width: number) =>
+      sharp({
+        create: {
+          width,
+          height: 40,
+          channels: 3,
+          background: { r: 255, g: 255, b: 255 },
+        },
+      })
+        .png()
+        .toBuffer();
+
+    const [bufR1, bufR2, bufR3, bufCrash, bufRecovered] = await Promise.all([
+      makePng(1200),
+      makePng(1201),
+      makePng(1202),
+      makePng(1203),
+      makePng(1204),
+    ]);
+
+    const labelByProcessedWidth: Record<number, string> = {
+      1200: 'R1',
+      1201: 'R2',
+      1202: 'R3',
+      1203: 'CRASH',
+      1204: 'RECOVERED',
+    };
+
     mockCreateWorker.mockImplementation(async () => ({
+      setParameters: vi.fn().mockResolvedValue(undefined),
       recognize: async (buf: Buffer) => {
         activeRecognitions += 1;
         maxConcurrent = Math.max(maxConcurrent, activeRecognitions);
         await new Promise((r) => setTimeout(r, 15));
         activeRecognitions -= 1;
-        const label = buf.toString('utf8');
+        const meta = await sharp(buf).metadata();
+        const label = labelByProcessedWidth[meta.width ?? 0] ?? 'UNKNOWN';
         if (label === 'CRASH') {
           throw new Error('WASM worker crashed');
         }
@@ -272,9 +304,9 @@ describe('Auth Cache Security & OCR Worker Concurrency Audit', () => {
     }));
 
     const [r1, r2, r3] = await Promise.all([
-      ocrService.extractText(Buffer.from('R1'), 'eng'),
-      ocrService.extractText(Buffer.from('R2'), 'eng'),
-      ocrService.extractText(Buffer.from('R3'), 'guj'),
+      ocrService.extractText(bufR1, 'eng'),
+      ocrService.extractText(bufR2, 'eng'),
+      ocrService.extractText(bufR3, 'guj'),
     ]);
 
     expect(r1.text).toBe('OCR:R1');
@@ -286,12 +318,12 @@ describe('Auth Cache Security & OCR Worker Concurrency Audit', () => {
     expect(maxConcurrent).toBeLessThanOrEqual(2);
 
     // Worker failure evicts broken worker and recovers on next call
-    await expect(ocrService.extractText(Buffer.from('CRASH'), 'eng')).rejects.toThrow(
+    await expect(ocrService.extractText(bufCrash, 'eng')).rejects.toThrow(
       'WASM worker crashed'
     );
     expect(mockTerminate).toHaveBeenCalledTimes(1);
 
-    const recovered = await ocrService.extractText(Buffer.from('RECOVERED'), 'eng');
+    const recovered = await ocrService.extractText(bufRecovered, 'eng');
     expect(recovered.text).toBe('OCR:RECOVERED');
     expect(mockCreateWorker).toHaveBeenCalledTimes(3);
 
