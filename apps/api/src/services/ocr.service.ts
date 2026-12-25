@@ -1,3 +1,5 @@
+import os from 'node:os';
+import path from 'node:path';
 import { createWorker, type Worker } from 'tesseract.js';
 import { toMinorUnits } from '@hisabsetu/calculations';
 import type { CurrencyCode, OcrLanguage, PaymentMethod } from '@hisabsetu/constants';
@@ -57,7 +59,8 @@ function suggestCategory(text: string): string {
 function parseAmountNearLabel(lines: string[], labelRegex: RegExp, currency: CurrencyCode): number | undefined {
   for (const line of lines) {
     if (labelRegex.test(line)) {
-      const matches = line.match(/(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/g);
+      const cleaned = line.replace(/(?:₹|Rs\.?|INR)\s*/gi, '');
+      const matches = cleaned.match(/(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/g);
       if (matches && matches.length > 0) {
         const last = Number(matches[matches.length - 1].replace(/,/g, ''));
         if (Number.isFinite(last) && last > 0) {
@@ -69,6 +72,21 @@ function parseAmountNearLabel(lines: string[], labelRegex: RegExp, currency: Cur
   return undefined;
 }
 
+const MONTH_MAP: Record<string, string> = {
+  jan: '01',
+  feb: '02',
+  mar: '03',
+  apr: '04',
+  may: '05',
+  jun: '06',
+  jul: '07',
+  aug: '08',
+  sep: '09',
+  oct: '10',
+  nov: '11',
+  dec: '12',
+};
+
 export function parseReceiptText(rawText: string, ocrConfidence = 75): ParsedReceiptResult {
   const cleanText = rawText.replace(/\r/g, '').trim();
   const lines = cleanText
@@ -79,8 +97,12 @@ export function parseReceiptText(rawText: string, ocrConfidence = 75): ParsedRec
   const currency = detectCurrency(cleanText);
   const merchantName = lines[0]?.slice(0, 100);
 
-  const totalAmountMinor =
-    parseAmountNearLabel(lines, /(grand\s*total|net\s*total|total\s*amount|amount\s*payable|\btotal\b|कुल)/i, currency);
+  const nonSubtotalLines = lines.filter((l) => !/(sub\s*total|subtotal)/i.test(l));
+  const totalAmountMinor = parseAmountNearLabel(
+    nonSubtotalLines,
+    /(grand\s*total|net\s*total|total\s*amount|amount\s*payable|\btotal\b|कुल)/i,
+    currency
+  );
   const subtotalMinor = parseAmountNearLabel(lines, /(sub\s*total|subtotal)/i, currency);
   const taxAmountMinor = parseAmountNearLabel(lines, /(gst|tax|cgst|sgst|vat)/i, currency);
   const discountMinor = parseAmountNearLabel(lines, /(discount|savings)/i, currency);
@@ -88,10 +110,15 @@ export function parseReceiptText(rawText: string, ocrConfidence = 75): ParsedRec
   let extractedDate: string | undefined;
   const isoMatch = cleanText.match(/(\d{4})[-/](\d{2})[-/](\d{2})/);
   const dmyMatch = cleanText.match(/(\d{2})[-/](\d{2})[-/](\d{4})/);
+  const namedMonthMatch = cleanText.match(/\b(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{4})\b/i);
   if (isoMatch) {
     extractedDate = `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
   } else if (dmyMatch) {
     extractedDate = `${dmyMatch[3]}-${dmyMatch[2]}-${dmyMatch[1]}`;
+  } else if (namedMonthMatch) {
+    const day = namedMonthMatch[1].padStart(2, '0');
+    const month = MONTH_MAP[namedMonthMatch[2].toLowerCase().slice(0, 3)] ?? '01';
+    extractedDate = `${namedMonthMatch[3]}-${month}-${day}`;
   }
 
   const timeMatch = cleanText.match(/\b(\d{1,2}:\d{2}(?:\s?[AP]M)?)\b/i);
@@ -150,11 +177,15 @@ export function parseReceiptText(rawText: string, ocrConfidence = 75): ParsedRec
 const workerCache = new Map<OcrLanguage, Promise<Worker>>();
 const workerQueues = new Map<OcrLanguage, Promise<unknown>>();
 
+const TESS_CACHE_DIR = path.join(os.tmpdir(), 'hisabsetu-tessdata');
+
 async function getOcrWorker(language: OcrLanguage): Promise<Worker> {
   const existing = workerCache.get(language);
   if (existing) return existing;
 
-  const created = createWorker(language).catch((err) => {
+  const created = createWorker(language, undefined, {
+    cachePath: TESS_CACHE_DIR,
+  }).catch((err) => {
     workerCache.delete(language);
     throw err;
   });

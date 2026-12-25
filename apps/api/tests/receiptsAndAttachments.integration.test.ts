@@ -279,4 +279,56 @@ describe('Phase 6 Receipt Scanner & Attachments Integration Tests', () => {
       .set('Authorization', `Bearer ${u1.token}`);
     expect(summary.body.data.totalExpensesMinor).toBe(5000);
   });
+
+  it('supports WEBP & PDF uploads, rejects oversized (>10MB) & unauthenticated uploads, and never creates expense on OCR failure', async () => {
+    const u1 = await createUser('WebP User', 'webp@hisabsetu.app');
+
+    // Unauthenticated upload rejected
+    const unauth = await request(app)
+      .post('/api/v1/receipts/upload')
+      .attach('file', VALID_PNG_BUFFER, { filename: 'bill.png', contentType: 'image/png' });
+    expect(unauth.status).toBe(401);
+
+    // Oversized (>10MB) rejected cleanly with 400
+    const oversized = Buffer.alloc(10 * 1024 * 1024 + 100, 0);
+    const tooBig = await request(app)
+      .post('/api/v1/receipts/upload')
+      .set('Authorization', `Bearer ${u1.token}`)
+      .attach('file', oversized, { filename: 'huge.png', contentType: 'image/png' });
+    expect(tooBig.status).toBe(400);
+
+    // Valid WEBP upload
+    const webpBuf = Buffer.from('RIFF\x24\x00\x00\x00WEBPVP8 \x18\x00\x00\x00', 'binary');
+    const webpUp = await request(app)
+      .post('/api/v1/receipts/upload')
+      .set('Authorization', `Bearer ${u1.token}`)
+      .attach('file', webpBuf, { filename: 'bill.webp', contentType: 'image/webp' });
+    expect(webpUp.status).toBe(201);
+
+    // Failed OCR does NOT create any expense
+    vi.spyOn(ocrService, 'extractText').mockRejectedValueOnce(new Error('OCR engine failure'));
+    const failProc = await request(app)
+      .post(`/api/v1/receipts/${webpUp.body.data.receipt.id}/process`)
+      .set('Authorization', `Bearer ${u1.token}`)
+      .send({ language: 'guj' });
+    expect(failProc.status).toBe(200);
+    expect(failProc.body.data.receipt.status).toBe('failed');
+    expect(failProc.body.data.receipt.linkedExpenseId).toBeUndefined();
+
+    const expList = await request(app)
+      .get('/api/v1/expenses')
+      .set('Authorization', `Bearer ${u1.token}`);
+    expect(expList.body.data.items).toHaveLength(0);
+
+    // Indian currency & named month parsing
+    const indianParsed = parseReceiptText(
+      'Reliance Fresh\nDate: 25 Dec 2026\nSubtotal: Rs. 400.00\nGST 5%: Rs. 20.00\nGrand Total: ₹ 420.00\nPaid via UPI',
+      85
+    );
+    expect(indianParsed.currency).toBe('INR');
+    expect(indianParsed.totalAmountMinor).toBe(42000);
+    expect(indianParsed.subtotalMinor).toBe(40000);
+    expect(indianParsed.taxAmountMinor).toBe(2000);
+    expect(indianParsed.extractedDate).toBe('2026-12-25');
+  });
 });

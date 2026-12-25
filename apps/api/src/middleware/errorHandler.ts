@@ -43,6 +43,21 @@ export function errorHandler(
     return;
   }
 
+  if (err instanceof Error && err.name === 'MulterError') {
+    const multerCode = (err as Error & { code?: string }).code;
+    res.status(400).json({
+      success: false,
+      error: {
+        code: multerCode === 'LIMIT_FILE_SIZE' ? 'FILE_TOO_LARGE' : 'UPLOAD_ERROR',
+        message:
+          multerCode === 'LIMIT_FILE_SIZE'
+            ? 'File size exceeds maximum limit of 10 MB'
+            : err.message,
+      },
+    });
+    return;
+  }
+
   logger.error({ err }, 'Unhandled error');
   res.status(500).json({
     success: false,

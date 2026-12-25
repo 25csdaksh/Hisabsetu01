@@ -1,24 +1,28 @@
 import type { OcrLanguage, PaymentMethod } from '@hisabsetu/constants';
 import type { ApiResponse, AttachmentDTO, ExpenseDTO, ReceiptScanDTO, WalletDTO } from '@hisabsetu/shared';
-import { apiRequest, ApiClientError, getAccessToken } from './apiClient';
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') ?? 'http://localhost:5000/api/v1';
+import {
+  API_BASE_URL,
+  apiRequest,
+  ApiClientError,
+  getAccessToken,
+  refreshAccessToken,
+} from './apiClient';
 
 export function getApiOriginBase(): string {
   return API_BASE_URL.replace(/\/api\/v1$/, '');
 }
 
-function uploadWithProgress<T>(
+function sendXhrUpload<T>(
   path: string,
   formData: FormData,
+  token: string | null,
   onProgress?: (percent: number) => void
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_BASE_URL}${path}`);
     xhr.withCredentials = true;
-    const token = getAccessToken();
+    xhr.timeout = 45_000;
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
 
     xhr.upload.onprogress = (evt) => {
@@ -38,7 +42,7 @@ function uploadWithProgress<T>(
             new ApiClientError(
               xhr.status,
               err?.code ?? 'UPLOAD_FAILED',
-              err?.message ?? 'Upload failed'
+              err?.message ?? `Upload failed with status ${xhr.status}`
             )
           );
         }
@@ -47,9 +51,42 @@ function uploadWithProgress<T>(
       }
     };
 
-    xhr.onerror = () => reject(new ApiClientError(0, 'NETWORK_ERROR', 'Network upload error'));
+    xhr.ontimeout = () =>
+      reject(
+        new ApiClientError(
+          408,
+          'REQUEST_TIMEOUT',
+          'Upload timed out. Please check your connection and try again.'
+        )
+      );
+    xhr.onerror = () =>
+      reject(
+        new ApiClientError(
+          0,
+          'NETWORK_ERROR',
+          'Unable to connect to the server. Please check your connection.'
+        )
+      );
     xhr.send(formData);
   });
+}
+
+async function uploadWithProgress<T>(
+  path: string,
+  formData: FormData,
+  onProgress?: (percent: number) => void
+): Promise<T> {
+  try {
+    return await sendXhrUpload<T>(path, formData, getAccessToken(), onProgress);
+  } catch (err) {
+    if (err instanceof ApiClientError && err.status === 401) {
+      const refreshed = await refreshAccessToken();
+      if (refreshed.status === 'ok') {
+        return sendXhrUpload<T>(path, formData, refreshed.accessToken, onProgress);
+      }
+    }
+    throw err;
+  }
 }
 
 export const receiptApi = {
