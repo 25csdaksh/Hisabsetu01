@@ -9,6 +9,8 @@ export default tseslint.config(
       '**/build/**',
       '**/.expo/**',
       '**/coverage/**',
+      'apps/web/android/**',
+      'apps/web/ios/**',
     ],
   },
   js.configs.recommended,
