@@ -1,7 +1,9 @@
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { formatCurrency } from '@hisabsetu/calculations';
 import { PAYMENT_METHOD_LABELS, getCategoryColor } from '@hisabsetu/constants';
 import type { ExpenseDTO } from '@hisabsetu/shared';
+import { registerModalBackHandler } from '@/utils/backButtonHandler';
 
 export function ExpenseDetailsModal({
   expense,
@@ -14,9 +16,19 @@ export function ExpenseDetailsModal({
 }) {
   const catColor = getCategoryColor(expense.category);
 
+  useEffect(() => {
+    return registerModalBackHandler(onClose);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-surface p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={expense.title}
+        className="hs-sheet-enter hs-safe-bottom max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-border bg-surface p-5 shadow-xl sm:rounded-2xl sm:p-6"
+      >
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border sm:hidden" aria-hidden="true" />
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <span

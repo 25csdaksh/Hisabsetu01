@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowUpRight, Plus, RefreshCw, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import { ArrowUpRight, Plus, RefreshCw, ScanLine, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { formatCurrency } from '@hisabsetu/calculations';
 import {
@@ -152,10 +152,10 @@ export function HomePage() {
   return (
     <div className="space-y-6">
       {/* Dark Obsidian Bento Hero Band (matches reference top section) */}
-      <section className="hs-shell-top rounded-3xl p-5 shadow-elevated sm:p-7">
+      <section className="hs-shell-top overflow-hidden rounded-2xl p-4 shadow-elevated sm:rounded-3xl sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="font-heading text-2xl font-bold text-white sm:text-3xl">
+          <div className="min-w-0">
+            <h1 className="truncate font-heading text-xl font-bold text-white sm:text-3xl">
               Welcome back, {user?.fullName ?? 'User'}
             </h1>
             <p className="mt-1 text-xs text-slate-400">
@@ -184,18 +184,18 @@ export function HomePage() {
             </select>
 
             {preset === 'custom' && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <input
                   type="date"
                   value={customStart}
                   onChange={(e) => setCustomStart(e.target.value)}
-                  className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white"
+                  className="min-h-[38px] rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white"
                 />
                 <input
                   type="date"
                   value={customEnd}
                   onChange={(e) => setCustomEnd(e.target.value)}
-                  className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white"
+                  className="min-h-[38px] rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-white"
                 />
               </div>
             )}
@@ -203,7 +203,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={handleRefresh}
-              className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/10"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${overviewQuery.isFetching ? 'animate-spin' : ''}`} />
               Refresh
@@ -212,12 +212,45 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => setShowAddExpense(true)}
-              className="hs-lime-btn inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs"
+              className="hs-lime-btn inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-xs"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Expense
             </button>
           </div>
+        </div>
+
+        {/* Mobile 1-Tap Quick Actions */}
+        <div className="mt-4 grid grid-cols-4 gap-2 md:hidden">
+          <button
+            type="button"
+            onClick={() => setShowAddExpense(true)}
+            className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl bg-[#A3F738] px-2 py-2 text-[11px] font-semibold text-[#11161A] active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add</span>
+          </button>
+          <Link
+            to="/receipt-scanner"
+            className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl border border-white/15 bg-white/5 px-2 py-2 text-[11px] font-medium text-white active:scale-[0.98]"
+          >
+            <ScanLine className="h-4 w-4 text-[#A3F738]" />
+            <span>Scan</span>
+          </Link>
+          <Link
+            to="/wallets"
+            className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl border border-white/15 bg-white/5 px-2 py-2 text-[11px] font-medium text-white active:scale-[0.98]"
+          >
+            <Wallet className="h-4 w-4 text-sky-400" />
+            <span>Wallets</span>
+          </Link>
+          <Link
+            to="/groups"
+            className="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl border border-white/15 bg-white/5 px-2 py-2 text-[11px] font-medium text-white active:scale-[0.98]"
+          >
+            <Users className="h-4 w-4 text-emerald-400" />
+            <span>Groups</span>
+          </Link>
         </div>
 
         {/* Two Bento Cards: Expense KPIs (Left) + Wallet Mini-Cards (Right) */}

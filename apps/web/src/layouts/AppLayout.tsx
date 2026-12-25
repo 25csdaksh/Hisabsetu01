@@ -71,9 +71,10 @@ const allNavItems = [
 
 const mobileBottomItems = [
   { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/expenses', label: 'Expenses', icon: Receipt, end: false },
-  { to: '/wallets', label: 'Wallets', icon: Wallet, end: false },
-  { to: '/groups', label: 'Groups', icon: Users, end: false },
+  { to: '/expenses', label: 'Transactions', icon: Receipt, end: false },
+  { to: '/receipt-scanner', label: 'Scanner', icon: ScanLine, end: false },
+  { to: '/reports', label: 'Reports', icon: BarChart3, end: false },
+  { to: '/settings', label: 'Profile', icon: Settings, end: true },
 ];
 
 export function AppLayout() {
@@ -130,9 +131,9 @@ export function AppLayout() {
     .toUpperCase();
 
   return (
-    <div className="min-h-screen bg-background text-ink pb-20 md:pb-8">
+    <div className="min-h-screen overflow-x-hidden bg-background text-ink hs-main-safe-pb">
       {/* Signature Top Obsidian Bar with Centered White Pill Navigation */}
-      <header className="hs-shell-top sticky top-0 z-30 border-b border-white/10">
+      <header className="hs-shell-top hs-safe-top sticky top-0 z-30 border-b border-white/10">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           {/* Left: Brand */}
           <div className="flex items-center gap-2.5">
@@ -140,7 +141,7 @@ export function AppLayout() {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 md:hidden"
+              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-slate-300 hover:bg-white/10 md:hidden"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -351,12 +352,15 @@ export function AppLayout() {
       )}
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl px-3.5 pt-4 sm:px-6 sm:pt-5 lg:px-8">
         <Outlet />
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface py-1.5 md:hidden">
+      <nav
+        aria-label="Mobile bottom navigation"
+        className="hs-safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-border bg-surface/95 backdrop-blur-md md:hidden"
+      >
         {mobileBottomItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -365,24 +369,26 @@ export function AppLayout() {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium ${
-                  isActive ? 'text-ink font-semibold' : 'text-ink-muted'
+                `flex min-h-[54px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors ${
+                  isActive ? 'text-ink font-semibold' : 'text-ink-muted hover:text-ink'
                 }`
               }
             >
-              <Icon className="h-4 w-4" />
-              <span>{item.label}</span>
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                      isActive ? 'bg-[#A3F738] text-[#11161A]' : 'text-current'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span className="truncate max-w-full">{item.label}</span>
+                </>
+              )}
             </NavLink>
           );
         })}
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen(true)}
-          className="flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium text-ink-muted"
-        >
-          <Menu className="h-4 w-4" />
-          <span>More</span>
-        </button>
       </nav>
     </div>
   );

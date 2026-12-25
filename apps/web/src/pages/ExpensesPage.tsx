@@ -12,6 +12,7 @@ import {
 import type { ExpenseDTO } from '@hisabsetu/shared';
 import { ExpenseDetailsModal } from '@/components/finance/ExpenseDetailsModal';
 import { ExpenseFormModal } from '@/components/finance/ExpenseFormModal';
+import { AlertBanner, ConfirmDialog } from '@/components/ui';
 import { dashboardApi } from '@/services/dashboardApi';
 import { financeApi } from '@/services/financeApi';
 
@@ -30,6 +31,7 @@ export function ExpensesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingExpense, setEditingExpense] = useState<ExpenseDTO | null>(null);
   const [viewingExpense, setViewingExpense] = useState<ExpenseDTO | null>(null);
+  const [expenseToDelete, setExpenseToDelete] = useState<ExpenseDTO | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -193,15 +195,25 @@ export function ExpensesPage() {
       </div>
 
       {/* Expense List */}
+      {expensesQuery.isError && (
+        <AlertBanner
+          tone="error"
+          message={
+            expensesQuery.error instanceof Error
+              ? expensesQuery.error.message
+              : 'Unable to load expenses. Please check your connection and try again.'
+          }
+        />
+      )}
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
         {expensesQuery.isLoading ? (
-          <div className="space-y-2 p-6">
+          <div className="space-y-2 p-4 sm:p-6">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-12 animate-pulse rounded-xl bg-surface-muted" />
+              <div key={i} className="h-14 animate-pulse rounded-xl bg-surface-muted" />
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="p-10 text-center">
+          <div className="p-8 text-center sm:p-10">
             <p className="font-heading text-lg font-semibold text-ink">No expenses found</p>
             <p className="mt-1 text-sm text-ink-muted">
               {wallets.length === 0
@@ -210,7 +222,72 @@ export function ExpensesPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+            {/* Mobile Card List */}
+            <div className="divide-y divide-border md:hidden">
+              {items.map((exp) => (
+                <div
+                  key={exp.id}
+                  className="flex items-start justify-between gap-3 p-4 transition-colors hover:bg-surface-muted/50"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setViewingExpense(exp)}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: getCategoryColor(exp.category) }}
+                      />
+                      <p className="truncate font-semibold text-ink">{exp.title}</p>
+                    </div>
+                    <p className="mt-1 truncate text-xs text-ink-muted">
+                      {exp.category} • {exp.walletName ?? 'Wallet'} •{' '}
+                      {new Date(exp.transactionDate).toLocaleDateString()}
+                    </p>
+                  </button>
+
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
+                    <span className="font-heading text-sm font-bold text-ink tabular-nums">
+                      {formatCurrency(exp.amountMinor, exp.currency)}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setViewingExpense(exp)}
+                        className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink"
+                        aria-label="View expense details"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingExpense(exp);
+                          setShowModal(true);
+                        }}
+                        className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-ink-muted hover:bg-surface-muted hover:text-ink"
+                        aria-label="Edit expense"
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setExpenseToDelete(exp)}
+                        className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30"
+                        aria-label="Delete expense"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-surface-muted/70 text-xs uppercase text-ink-muted">
                 <tr>
@@ -293,11 +370,7 @@ export function ExpensesPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => {
-                            if (window.confirm(`Delete "${exp.title}"? Wallet balance will be restored.`)) {
-                              deleteMutation.mutate(exp.id);
-                            }
-                          }}
+                          onClick={() => setExpenseToDelete(exp)}
                           className="rounded-lg p-1.5 text-red-600 hover:bg-red-50"
                           aria-label="Delete expense"
                         >
@@ -310,6 +383,7 @@ export function ExpensesPage() {
               </tbody>
             </table>
           </div>
+          </>
         )}
 
         {pagination && pagination.totalPages > 1 && (
@@ -441,6 +515,24 @@ export function ExpensesPage() {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(expenseToDelete)}
+        title="Delete Expense"
+        description={
+          expenseToDelete
+            ? `Delete "${expenseToDelete.title}"? Your wallet balance will be restored.`
+            : ''
+        }
+        confirmLabel={deleteMutation.isPending ? 'Deleting…' : 'Delete'}
+        onCancel={() => setExpenseToDelete(null)}
+        onConfirm={() => {
+          if (expenseToDelete) {
+            deleteMutation.mutate(expenseToDelete.id);
+            setExpenseToDelete(null);
+          }
+        }}
+      />
     </div>
   );
 }

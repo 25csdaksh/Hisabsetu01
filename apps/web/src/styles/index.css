@@ -31,6 +31,13 @@
   body {
     background-color: rgb(var(--hs-background));
     color: rgb(var(--hs-ink));
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
   }
 
   h1,
@@ -103,4 +110,38 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Mobile Safe-Area & Sheet Utilities */
+.hs-safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.hs-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.hs-main-safe-pb {
+  padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .hs-main-safe-pb {
+    padding-bottom: 2rem;
+  }
+}
+
+@keyframes hsSheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hs-sheet-enter {
+  animation: hsSheetSlideUp 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }

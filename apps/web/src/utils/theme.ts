@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import type { ThemePreference } from '@hisabsetu/constants';
 
 const STORAGE_KEY = 'hisabsetu_theme';
@@ -16,6 +18,11 @@ export function applyThemePreference(theme: ThemePreference): void {
 
   const isDark = theme === 'dark' || (theme === 'system' && prefersDark);
   root.classList.toggle('dark', isDark);
+
+  if (Capacitor.isNativePlatform()) {
+    void StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Dark }).catch(() => undefined);
+    void StatusBar.setBackgroundColor({ color: '#11161A' }).catch(() => undefined);
+  }
 }
 
 export function getStoredThemePreference(): ThemePreference {

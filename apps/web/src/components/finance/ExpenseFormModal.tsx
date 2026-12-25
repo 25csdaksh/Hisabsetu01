@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
+import { registerModalBackHandler } from '@/utils/backButtonHandler';
 import { fromMinorUnits, toMinorUnits } from '@hisabsetu/calculations';
 import {
   DEFAULT_EXPENSE_CATEGORIES,
@@ -45,6 +46,10 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
   const [transactionTime, setTransactionTime] = useState(initialExpense?.transactionTime ?? '');
   const [location, setLocation] = useState(initialExpense?.location ?? '');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    return registerModalBackHandler(onClose);
+  }, [onClose]);
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -110,8 +115,14 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-surface p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={initialExpense ? 'Edit Expense' : 'Add Expense'}
+        className="hs-sheet-enter hs-safe-bottom max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-border bg-surface p-5 shadow-xl sm:rounded-2xl sm:p-6"
+      >
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between">
           <h2 className="font-heading text-xl font-bold text-ink">
             {initialExpense ? 'Edit Expense' : 'Add Expense'}
@@ -119,7 +130,8 @@ export function ExpenseFormModal({ wallets, initialExpense, onClose }: ExpenseFo
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-ink-muted hover:bg-surface-muted hover:text-ink"
+            aria-label="Close modal"
+            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1 text-ink-muted hover:bg-surface-muted hover:text-ink"
           >
             <X className="h-5 w-5" />
           </button>

@@ -331,22 +331,22 @@ export function ReceiptScannerPage() {
       <div
         onDragOver={(e) => e.preventDefault()}
         onDrop={handleDrop}
-        className="rounded-2xl border-2 border-dashed border-emerald-900/20 bg-surface p-8 text-center"
+        className="overflow-hidden rounded-2xl border-2 border-dashed border-emerald-900/20 bg-surface p-5 text-center sm:p-8"
       >
         <Upload className="mx-auto h-8 w-8 text-primary" />
         <p className="mt-2 font-heading text-base font-bold text-ink">
-          Drag & drop receipt image or PDF here
+          Upload or capture receipt
         </p>
         <p className="mt-1 text-xs text-ink-muted">JPG, JPEG, PNG, WEBP, or PDF (max 10 MB)</p>
 
         {selectedFile && (
-          <p className="mt-2 text-xs font-medium text-ink">
+          <p className="mt-2 truncate text-xs font-medium text-ink">
             Selected: {selectedFile.name} ({(selectedFile.size / 1024).toFixed(1)} KB)
           </p>
         )}
 
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
-          <label className="cursor-pointer rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover">
+        <div className="mt-4 flex flex-col justify-center gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
+          <label className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white dark:text-navy-deep hover:bg-primary-hover sm:w-auto">
             Choose File
             <input
               type="file"
@@ -360,7 +360,7 @@ export function ReceiptScannerPage() {
               }}
             />
           </label>
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-muted">
+          <label className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm font-semibold text-ink hover:bg-surface-muted sm:w-auto">
             <Camera className="h-4 w-4" />
             Camera Capture
             <input

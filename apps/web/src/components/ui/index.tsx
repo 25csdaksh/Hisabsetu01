@@ -110,7 +110,7 @@ export function Button({
     <button
       type="button"
       {...props}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${styles[variant]} ${className}`}
+      className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-0 ${styles[variant]} ${className}`}
     >
       {children}
     </button>
@@ -176,20 +176,21 @@ export function AppModal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-deep/50 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-navy-deep/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-lg rounded-2xl border border-border bg-surface p-6 shadow-elevated"
+        className="hs-sheet-enter hs-safe-bottom max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-border bg-surface p-5 shadow-elevated sm:rounded-2xl sm:p-6"
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border sm:hidden" aria-hidden="true" />
+        <div className="mb-4 flex items-center justify-between gap-2">
           <h3 className="font-heading text-lg font-bold text-ink">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink"
+            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-1.5 text-ink-muted hover:bg-surface-muted hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
