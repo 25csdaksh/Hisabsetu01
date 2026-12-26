@@ -1,4 +1,4 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import {
   PushNotifications,
   type ActionPerformed,
@@ -7,6 +7,12 @@ import {
 } from '@capacitor/push-notifications';
 import { isNativeMobilePlatform } from './nativeTokenStorage';
 import { notificationApi } from './notificationApi';
+
+interface PushAvailabilityPluginInterface {
+  isConfigured(): Promise<{ configured: boolean }>;
+}
+
+const PushAvailability = registerPlugin<PushAvailabilityPluginInterface>('PushAvailability');
 
 export interface PushPluginAdapter {
   checkPermissions: typeof PushNotifications.checkPermissions;
@@ -73,6 +79,17 @@ function getNativePlatform(): 'android' | 'ios' | null {
   return null;
 }
 
+async function isNativePushAvailable(platform: 'android' | 'ios'): Promise<boolean> {
+  if (customPushAdapter) return true;
+  if (platform !== 'android') return true;
+  try {
+    const res = await PushAvailability.isConfigured();
+    return Boolean(res?.configured);
+  } catch {
+    return false;
+  }
+}
+
 export async function initializeNativePushNotifications(
   callbacks: PushInitCallbacks = {}
 ): Promise<{ status: 'registered' | 'denied' | 'unsupported' | 'error' }> {
@@ -85,6 +102,11 @@ export async function initializeNativePushNotifications(
   }
   if (initialized) {
     return { status: 'registered' };
+  }
+
+  const available = await isNativePushAvailable(platform);
+  if (!available) {
+    return { status: 'unsupported' };
   }
 
   const push = getPushAdapter();

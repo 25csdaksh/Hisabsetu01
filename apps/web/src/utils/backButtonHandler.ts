@@ -7,7 +7,7 @@ export interface BackButtonContext {
   canGoBack: boolean;
 }
 
-const ROOT_PATHS = new Set(['/', '/login']);
+const ROOT_PATHS = new Set(['/']);
 
 /**
  * Pure priority resolver for Android hardware back button:
