@@ -8,17 +8,20 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
 import { useQueryClient } from '@tanstack/react-query';
 import type { UserDTO } from '@hisabsetu/shared';
 import {
   ApiClientError,
   SESSION_RESTORE_TIMEOUT_MS,
+  getAccessToken,
+  refreshAccessToken,
   setAccessToken,
   setOnUnauthorized,
 } from '@/services/apiClient';
 import { authApi } from '@/services/authApi';
 import { unregisterNativePushDevice } from '@/services/nativePushService';
-import { nativeTokenStorage } from '@/services/nativeTokenStorage';
+import { isNativeMobilePlatform, nativeTokenStorage } from '@/services/nativeTokenStorage';
 import { applyThemePreference } from '@/utils/theme';
 
 export type AuthStatus =
@@ -57,6 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const attemptIdRef = useRef(0);
   const isMountedRef = useRef(true);
   const inFlightRestoreRef = useRef<Promise<void> | null>(null);
+  const authStatusRef = useRef<AuthStatus>('INITIALIZING');
+  authStatusRef.current = authStatus;
 
   const clearAuth = useCallback(() => {
     attemptIdRef.current += 1;
@@ -239,8 +244,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isMountedRef.current = true;
     setOnUnauthorized(clearAuth);
     void runSessionRestoration(false);
+
+    if (!isNativeMobilePlatform()) {
+      return () => {
+        isMountedRef.current = false;
+      };
+    }
+
+    const stateListenerPromise = CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive || !isMountedRef.current) return;
+      const status = authStatusRef.current;
+      if (status === 'CONNECTION_ERROR') {
+        void runSessionRestoration(true);
+        return;
+      }
+      if (status === 'AUTHENTICATED' && !getAccessToken()) {
+        void refreshAccessToken().then((res) => {
+          if (res.status === 'unauthenticated' && isMountedRef.current) {
+            clearAuth();
+          }
+        });
+      }
+    });
+
     return () => {
       isMountedRef.current = false;
+      void stateListenerPromise.then((handle) => handle.remove());
     };
   }, [clearAuth, runSessionRestoration]);
 
@@ -250,6 +279,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const setSessionUser = useCallback((nextUser: UserDTO, accessToken: string) => {
     attemptIdRef.current += 1;
+    inFlightRestoreRef.current = null;
     setAccessToken(accessToken);
     applyThemePreference(nextUser.theme);
     setConnectionError(null);

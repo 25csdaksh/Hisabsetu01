@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { isNativeMobilePlatform } from '@/services/nativeTokenStorage';
 
 export function AuthLoadingScreen() {
   return (
@@ -84,5 +85,8 @@ export function RootEntryGate({
       />
     );
   }
-  return <>{isAuthenticated ? authenticatedApp : landing}</>;
+  if (!isAuthenticated) {
+    return isNativeMobilePlatform() ? <Navigate to="/login" replace /> : <>{landing}</>;
+  }
+  return <>{authenticatedApp}</>;
 }

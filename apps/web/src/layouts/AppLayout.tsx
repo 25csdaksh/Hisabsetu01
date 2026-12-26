@@ -5,7 +5,6 @@ import {
   Bell,
   Home,
   LogOut,
-  Menu,
   Monitor,
   Moon,
   Receipt,
@@ -16,9 +15,10 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
 import type { ThemePreference } from '@hisabsetu/constants';
 import { HisabSetuLogo } from '@/components/brand/HisabSetuLogo';
+import { AppHeader } from '@/components/layout/AppHeader';
 import { useAuth } from '@/context/AuthContext';
 import { notificationApi } from '@/services/notificationApi';
 import { settingsApi } from '@/services/settingsApi';
@@ -132,152 +132,17 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-ink hs-main-safe-pb">
-      {/* Signature Top Obsidian Bar with Centered White Pill Navigation */}
-      <header className="hs-shell-top hs-safe-top sticky top-0 z-30 border-b border-white/10">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          {/* Left: Brand */}
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-1.5 text-slate-300 hover:bg-white/10 md:hidden"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <Link to="/" className="flex items-center">
-              <HisabSetuLogo variant="horizontal" surface="dark" size={34} />
-            </Link>
-          </div>
-
-          {/* Center: White Pill Tab Navigation (Desktop) */}
-          <nav
-            aria-label="Primary navigation"
-            className="hs-pill-track hidden items-center gap-1 rounded-full p-1 shadow-sm lg:flex"
-          >
-            {primaryTabs.map((tab) => (
-              <NavLink
-                key={tab.to}
-                to={tab.to}
-                end={tab.end}
-                className={({ isActive }) =>
-                  `rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
-                    isActive
-                      ? 'hs-pill-active shadow-sm'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <span className="flex items-center gap-1.5">
-                    {isActive && <span className="h-1.5 w-1.5 rounded-full bg-[#11161A]" />}
-                    {tab.label}
-                  </span>
-                )}
-              </NavLink>
-            ))}
-          </nav>
-
-          {/* Right: Utility Icons, Theme Switcher, Profile & Sign Out */}
-          <div className="flex items-center gap-2">
-            {/* Compact Tablet Nav Trigger */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="All pages"
-              className="hidden rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-white/10 md:inline-flex lg:hidden"
-            >
-              Menu
-            </button>
-
-            {/* 3-Mode Theme Switcher (Light / Dark / System) */}
-            <div
-              role="group"
-              aria-label="Theme mode"
-              className="hidden items-center rounded-full border border-white/15 bg-white/5 p-0.5 sm:flex"
-            >
-              {(
-                [
-                  { id: 'light', icon: Sun, label: 'Light' },
-                  { id: 'dark', icon: Moon, label: 'Dark' },
-                  { id: 'system', icon: Monitor, label: 'System' },
-                ] as const
-              ).map(({ id, icon: ThemeIcon, label }) => {
-                const selected = activeTheme === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => themeMutation.mutate(id)}
-                    aria-label={`${label} theme`}
-                    title={`${label} theme`}
-                    className={`rounded-full p-1.5 transition-colors ${
-                      selected
-                        ? 'bg-[#A3F738] text-[#11161A]'
-                        : 'text-slate-300 hover:text-white'
-                    }`}
-                  >
-                    <ThemeIcon className="h-3.5 w-3.5" />
-                  </button>
-                );
-              })}
-            </div>
-
-            <Link
-              to="/notifications"
-              aria-label="Notifications"
-              title="Notifications"
-              className="relative flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition-colors hover:bg-white/10"
-            >
-              <Bell className="h-4 w-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#A3F738] px-1 text-[10px] font-bold text-[#11161A]">
-                  {unreadCount}
-                </span>
-              )}
-            </Link>
-
-            <Link
-              to="/settings/data-management"
-              aria-label="Export & Backup"
-              title="Export & Backup (PDF, JSON, ZIP)"
-              className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-white/10 hover:text-white sm:inline-flex"
-            >
-              <FolderDocumentIcon className="h-4 w-4" />
-              <span className="hidden xl:inline">Backup</span>
-            </Link>
-
-            <Link
-              to="/settings"
-              aria-label="Settings"
-              title="Settings"
-              className="hidden h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition-colors hover:bg-white/10 sm:flex"
-            >
-              <Settings className="h-4 w-4" />
-            </Link>
-
-            <Link
-              to="/settings"
-              className="flex items-center gap-2 rounded-full border border-white/15 bg-white/10 py-1 pl-1 pr-2.5 text-xs font-semibold text-white transition-colors hover:bg-white/15"
-            >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#A3F738] text-[11px] font-bold text-[#11161A]">
-                {initials}
-              </span>
-              <span className="hidden xl:inline">{user?.fullName?.split(' ')[0] ?? 'User'}</span>
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => void logout()}
-              title="Sign Out"
-              aria-label="Sign Out"
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        primaryTabs={primaryTabs}
+        userName={user?.fullName}
+        initials={initials}
+        unreadCount={unreadCount}
+        activeTheme={activeTheme}
+        onOpenMobileMenu={() => setMobileMenuOpen(true)}
+        onOpenTabletMenu={() => setMobileMenuOpen(true)}
+        onChangeTheme={(next) => themeMutation.mutate(next)}
+        onLogout={() => void logout()}
+      />
 
       {/* Slide-Over Navigation Drawer (Mobile / Tablet) */}
       {mobileMenuOpen && (
@@ -347,6 +212,18 @@ export function AppLayout() {
                 ))}
               </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                void logout();
+              }}
+              className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10 hover:text-white"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>Sign Out</span>
+            </button>
           </div>
         </div>
       )}

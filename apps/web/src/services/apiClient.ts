@@ -2,7 +2,7 @@ import type { ApiResponse } from '@hisabsetu/shared';
 import { isNativeMobilePlatform, nativeTokenStorage } from './nativeTokenStorage';
 
 const REQUEST_TIMEOUT_MS = 45_000;
-export const SESSION_RESTORE_TIMEOUT_MS = 10_000;
+export const SESSION_RESTORE_TIMEOUT_MS = 25_000;
 
 function logAuthClientDiag(event: string, data?: Record<string, unknown>) {
   if (import.meta.env.DEV) {
